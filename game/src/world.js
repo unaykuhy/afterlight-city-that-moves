@@ -33,8 +33,8 @@ export function districtAt(x, z) {
 }
 export function groundHeight(x, z) {
   // gentle hills: roads climb and dip, flat at canal, hero street, plaza, lighthouse
-  let h = Math.sin(x * 0.016 + 1.3) * 1.5 + Math.cos(z * 0.019 - 0.6) * 1.3
-    + Math.sin((x + z) * 0.008) * 0.9;
+  let h = Math.sin(x * 0.016 + 1.3) * 0.75 + Math.cos(z * 0.019 - 0.6) * 0.65
+    + Math.sin((x + z) * 0.008) * 0.45;
   const flat = (cx, cz, r) => Math.min(1, Math.max(0, (Math.hypot(x - cx, z - cz) - r) / 45));
   h *= flat(-28, 40, 55) * flat(0, 196, 40) * flat(-28, -64, 30);
   h *= Math.min(1, Math.max(0, (Math.abs(z - WORLD.canalZ) - 20) / 35));
@@ -1233,7 +1233,7 @@ export function buildWorld(scene) {
   for (const child of scene.children) {
     if (child.isMesh && child.geometry?.type === 'PlaneGeometry') continue;
     if (Math.abs(child.position.z - WORLD.canalZ) < 18) continue;
-    if (child.position.y < 3) child.position.y += groundHeight(child.position.x, child.position.z);
+    if (child.position.y < 3) child.position.y += groundHeight(child.position.x, child.position.z) + 0.35;
   }
   return {
     colliders, animated, lighthouse, generators, cullables,
