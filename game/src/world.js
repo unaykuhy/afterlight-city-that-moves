@@ -635,7 +635,7 @@ export function buildWorld(scene) {
         pos.setZ(i, groundHeight(d.x + pos.getX(i), d.z - pos.getY(i)));
       m.geometry.computeVertexNormals();
     }
-    m.rotation.x = -Math.PI / 2; m.position.set(d.x, 0.045, d.z);
+    m.rotation.x = -Math.PI / 2; m.position.set(d.x, 0.22, d.z);
     m.receiveShadow = true; scene.add(m);
   }
 
