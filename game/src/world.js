@@ -751,22 +751,22 @@ export function buildWorld(scene) {
   /* buildings: Lantern Row hero street first, then district grids */
   const bazaar = DISTRICTS[1];
   let seed = 1000;
-  for (const bz of [-44, -25, -6, 48, 67, 86]) {
+  for (const bz of [-44, -25, -6, 48, 67, 124]) {
     placeBuilding(scene, bazaar, -45, bz, Math.PI / 2, seed += 37, colliders);
   }
-  for (const bz of [-35, -16, 3, 48, 67, 86]) {
+  for (const bz of [-35, -16, 3, 48, 67, 124]) {
     placeBuilding(scene, bazaar, -11, bz, -Math.PI / 2, seed += 41, colliders);
   }
   const landmarkSpots = [[0, 196, 26], [150, -118, 20], [-178, -78, 30], [188, 72, 16],
     [205, 128, 16], [-118, 138, 20], [-8, -38, 18], [196, 168, 16], [-28, -64, 30]];
   let buildingCount = 12;
   for (const d of DISTRICTS) {
-    const target = d.id === 'beacon' ? 4 : d.id === 'bazaar' ? 10 : 13;
+    const target = d.id === 'beacon' ? 6 : d.id === 'bazaar' ? 14 : 17;
     let placed = 0, guard = 0;
-    while (placed < target && guard++ < 260) {
+    while (placed < target && guard++ < 900) {
       const x = d.x + range(rng, -d.w / 2 + 13, d.w / 2 - 13);
       const z = d.z + range(rng, -d.d / 2 + 13, d.d / 2 - 13);
-      if (onRoad(x, z, 12)) continue;
+      if (onRoad(x, z, 17)) continue;
       if (landmarkSpots.some(([lx, lz, r]) => Math.hypot(x - lx, z - lz) < r)) continue;
       if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 11 && Math.abs(z - c.z) < c.hd + 11)) continue;
       const rot = pick(rng, [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
@@ -779,15 +779,15 @@ export function buildWorld(scene) {
   const lighthouse = makeLighthouse();
   lighthouse.group.position.set(0, 0, 198); scene.add(lighthouse.group);
   colliders.push({ x: 0, z: 198, hw: 8.5, hd: 8.5 });
-  const clock = makeClocktower(); clock.position.set(150, 0, -118); scene.add(clock);
-  colliders.push({ x: 150, z: -118, hw: 7, hd: 7 });
-  const ferris = makeFerris(); ferris.group.position.set(-178, 0, -78);
+  const clock = makeClocktower(); clock.position.set(168, 0, -118); scene.add(clock);
+  colliders.push({ x: 168, z: -118, hw: 7, hd: 7 });
+  const ferris = makeFerris(); ferris.group.position.set(-162, 0, -96);
   ferris.group.rotation.y = 0.5; scene.add(ferris.group);
   animated.ferris = ferris;
-  colliders.push({ x: -178, z: -78, hw: 9, hd: 9 });
-  const crane1 = makeCrane(46, 501); crane1.position.set(188, 0, 66); scene.add(crane1);
-  const crane2 = makeCrane(38, 502); crane2.position.set(204, 0, 132); scene.add(crane2);
-  colliders.push({ x: 188, z: 66, hw: 5, hd: 5 }, { x: 204, z: 132, hw: 5, hd: 5 });
+  colliders.push({ x: -162, z: -96, hw: 9, hd: 9 });
+  const crane1 = makeCrane(46, 501); crane1.position.set(178, 0, 66); scene.add(crane1);
+  const crane2 = makeCrane(38, 502); crane2.position.set(178, 0, 132); scene.add(crane2);
+  colliders.push({ x: 178, z: 66, hw: 5, hd: 5 }, { x: 178, z: 132, hw: 5, hd: 5 });
   // glass aquarium dome
   const aquarium = new THREE.Group();
   aquarium.add(cyl(13, 14.5, 3.4, material(groundTexture('stone', 51), { roughness: 0.9 }), 0, 1.7, 0, 26));
@@ -810,8 +810,8 @@ export function buildWorld(scene) {
     fish.rotation.z = -Math.PI / 2; fish.rotation.y = -a;
     aquarium.add(fish);
   }
-  aquarium.position.set(-118, 0, 140); scene.add(aquarium);
-  colliders.push({ x: -118, z: 140, hw: 14, hd: 14 });
+  aquarium.position.set(-118, 0, 126); scene.add(aquarium);
+  colliders.push({ x: -118, z: 126, hw: 14, hd: 14 });
   // floating theatre
   const theatre = new THREE.Group();
   theatre.add(cyl(11, 12.5, 1.6, material(woodTexture(61, '#7a5a3c'), { roughness: 0.9 }), 0, 0.8, 0, 24));
@@ -850,9 +850,9 @@ export function buildWorld(scene) {
     const spoke = cyl(0.14, 0.14, 8.5, plain(0x5c4230, 0.9), Math.cos(a) * 4.25, Math.sin(a) * 4.25, 0, 7);
     spoke.rotation.z = a - Math.PI / 2; wheelG.add(spoke);
   }
-  wheelG.position.set(196, 9.5, 168); wheelG.rotation.y = 0.4; scene.add(wheelG);
+  wheelG.position.set(176, 9.5, 176); wheelG.rotation.y = 0.4; scene.add(wheelG);
   animated.waterwheel = wheelG;
-  colliders.push({ x: 196, z: 168, hw: 7, hd: 7 });
+  colliders.push({ x: 176, z: 176, hw: 7, hd: 7 });
 
   /* generators */
   const generators = {};
@@ -897,11 +897,11 @@ export function buildWorld(scene) {
 
   /* kiosks, lamps, benches, crates, string lights */
   const kioskSpots = [];
-  for (let i = 0; i < 70 && kioskSpots.length < 20; i++) {
+  for (let i = 0; i < 240 && kioskSpots.length < 44; i++) {
     const d = pick(rng, DISTRICTS.slice(0, 5));
     const x = d.x + range(rng, -d.w / 2 + 8, d.w / 2 - 8);
     const z = d.z + range(rng, -d.d / 2 + 8, d.d / 2 - 8);
-    if (onRoad(x, z, 7.5)) continue;
+    if (onRoad(x, z, 10.5)) continue;
     if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 3 && Math.abs(z - c.z) < c.hd + 3)) continue;
     const kiosk = makeKiosk(seed += 43);
     kiosk.position.set(x, 0, z); kiosk.userData.cull = true; scene.add(kiosk);
@@ -909,7 +909,7 @@ export function buildWorld(scene) {
     kioskSpots.push([x, z]);
   }
   // hero street kiosks
-  for (const [x, z] of [[-36.5, 66], [-19.5, 72], [-36.5, 6], [-19.5, -16], [-36.5, 42], [-19.5, 44], [-36.5, -22], [-19.5, 88], [-36.5, 90]]) {
+  for (const [x, z] of [[-36.5, 66], [-19.5, 72], [-36.5, 6], [-19.5, -16], [-36.5, 42], [-19.5, 44], [-36.5, -22], [-19.5, 120], [-36.5, 122]]) {
     const kiosk = makeKiosk(seed += 47);
     kiosk.position.set(x, 0, z); kiosk.userData.cull = true; kiosk.rotation.y = x < -28 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(kiosk); colliders.push({ x, z, hw: 2, hd: 1.4 });
@@ -954,7 +954,8 @@ export function buildWorld(scene) {
   // Lantern Row dressing: banners, planters, crate stacks, parasols
   {
     const bannerCols = [0xc93a5e, 0x267c7c, 0xd9a64f, 0x715a91, 0x34865a];
-    for (let z = -28; z <= 84; z += 8) {
+    for (let z = -28; z <= 80; z += 8) {
+      if (Math.abs(z - 28) < 10) continue;
       for (const bx of [-38.5, -17.5]) {
         const pole = cyl(0.045, 0.045, 4.6, plain(0x33383f, 0.5, 0.7), bx, 2.3, z, 8);
         scene.add(pole);
@@ -992,7 +993,7 @@ export function buildWorld(scene) {
     for (const d of DISTRICTS) {
       for (let i = -3; i <= 3; i++) {
         const x = d.x + i * 11, z = d.z + (i % 2 ? 14 : -14);
-        if (onRoad(x, z, 6.5)) continue;
+        if (onRoad(x, z, 10.5)) continue;
         if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 2.5 && Math.abs(z - c.z) < c.hd + 2.5)) continue;
         const kiosk = makeKiosk(seed += 53);
         kiosk.position.set(x, 0, z); kiosk.rotation.y = i % 2 ? Math.PI : 0;
@@ -1020,7 +1021,7 @@ export function buildWorld(scene) {
     }
   }
   // benches, crates, barrels, pots scattered with intent
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 260; i++) {
     const d = pick(rng, DISTRICTS);
     const x = d.x + range(rng, -d.w / 2, d.w / 2);
     const z = d.z + range(rng, -d.d / 2, d.d / 2);

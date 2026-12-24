@@ -1418,7 +1418,7 @@ requestAnimationFrame(frame);
 // Playtest / capture hooks: state is inspectable, never a cheat menu in game.
 window.AFTERLIGHT = {
   state: () => JSON.parse(JSON.stringify(S)),
-  counts: world.counts,
+  counts: world.counts, colliders: world.colliders,
   npcs: npcs.length, vehicles: vehicles.length, collectibles: collectibles.length,
   player: () => ({ x: player.pos.x, z: player.pos.z, vehicle: player.vehicle?.kind || null }),
   teleport: (x, z) => { player.pos.set(x, 0, z); },
