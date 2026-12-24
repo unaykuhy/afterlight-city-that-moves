@@ -4,6 +4,7 @@
 // window layout, signage, weathering seed and construction details.
 import * as THREE from 'three';
 import { DISTRICTS, SHOP_NAMES, WORLD } from './data.js';
+import { MODELS } from './models.js';
 import {
   seeded, pick, range, wallTexture, roofTexture, groundTexture, woodTexture, fabricTexture,
   signTexture, awningTexture, clockTexture, stripesTexture, leafTexture,
@@ -1091,6 +1092,36 @@ export function buildWorld(scene) {
           crate.rotation.y = rng() * 3; scene.add(crate);
         }
       }
+    }
+  }
+  // photoscanned CC0 props: street lamps, benches, crates
+  {
+    const geoCache = {};
+    const modelMesh = (name) => {
+      if (!geoCache[name]) {
+        const m = MODELS[name];
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2));
+        g.setIndex(m.idx);
+        const tex = new THREE.TextureLoader().load(`assets/${name}.jpg`);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        geoCache[name] = { g, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }) };
+      }
+      const mesh = new THREE.Mesh(geoCache[name].g, geoCache[name].mat);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      return mesh;
+    };
+    let placed = 0;
+    for (let i = 0; i < 900 && placed < 90; i++) {
+      const x = range(rng, -225, 225), z = range(rng, -225, 225);
+      if (onRoad(x, z, 6)) continue;
+      if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 2 && Math.abs(z - c.z) < c.hd + 2)) continue;
+      const name = ['street_lamp_01', 'painted_wooden_bench', 'wooden_crate_01'][placed % 3];
+      const mesh = modelMesh(name);
+      mesh.position.set(x, 0, z); mesh.rotation.y = rng() * 6.28;
+      mesh.userData.cull = true; scene.add(mesh); placed++;
     }
   }
   // benches, crates, barrels, pots scattered with intent
