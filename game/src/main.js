@@ -1141,7 +1141,7 @@ function stageShot(n) {
     // Hero: Lantern Row, canal and boat midground, lighthouse background.
     S.stage = 1; S.sub = 1; S.time = 11.6; weather = 'CLEAR';
     player.pos.set(-33, 0, 52); player.yaw = 0.55;
-    camYaw = 0.1; camPitch = 0.19; camDist = 11;
+    camYaw = 0.08; camPitch = 0.13; camDist = 6.2;
     const scooter = vehicles[0];
     scooter.pos.set(-35.6, 0, 61); scooter.yaw = 0.06; scooter.group.rotation.y = 0.06;
     const van = vehicles[1];
@@ -1157,7 +1157,7 @@ function stageShot(n) {
     S.stage = 1; S.sub = 2; S.time = 17.1; weather = 'CLEAR';
     S.side.lanterns = { active: true, count: 2, done: false };
     player.pos.set(-24, 0, 58); player.yaw = -0.9;
-    camYaw = -1.15; camPitch = 0.16; camDist = 8;
+    camYaw = -1.15; camPitch = 0.12; camDist = 5.6;
     placeNpc('TILLY', -35.4, 62, 1.5, 'wave');
     placeNpc('MIRA', -35.2, 68, 1.2, 'work');
     placeNpc('DANTE', -31, 66, 2.6, 'carry');
