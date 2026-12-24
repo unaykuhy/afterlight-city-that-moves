@@ -622,15 +622,34 @@ export function buildWorld(scene) {
     walkTex.repeat.set(Math.max(1, (w > d ? w : d) / 7), 1);
     const walkMat = material(walkTex, { roughness: 0.95 });
     const curbMat = plain(0x9a927c, 0.95);
+    const alongX0 = w > d;
+    const crossings = alongX0 ? ROAD_X : ROAD_Z;
+    const centre = alongX0 ? x : z, len0 = alongX0 ? w : d;
+    const cuts = crossings
+      .map((c) => [c - 9.5, c + 9.5])
+      .filter(([a, b]) => b > centre - len0 / 2 && a < centre + len0 / 2)
+      .sort((a, b) => a[0] - b[0]);
+    const segs = [];
+    let cursor = centre - len0 / 2;
+    for (const [a, b] of cuts) {
+      if (a > cursor) segs.push([cursor, Math.min(a, centre + len0 / 2)]);
+      cursor = Math.max(cursor, b);
+    }
+    if (cursor < centre + len0 / 2) segs.push([cursor, centre + len0 / 2]);
     for (const sgn of [-1, 1]) {
-      const sw = w > d ? w : 3.4, sd = w > d ? 3.4 : d;
-      const sx = w > d ? x : x + sgn * (w / 2 + 1.7);
-      const sz = w > d ? z + sgn * (d / 2 + 1.7) : z;
-      const walk = box(sw, 0.16, sd, walkMat, sx, 0.08, sz);
-      walk.castShadow = false; scene.add(walk);
-      const curb = box(w > d ? w : 0.32, 0.2, w > d ? 0.32 : d, curbMat,
-        w > d ? x : x + sgn * (w / 2 + 0.16), 0.1, w > d ? z + sgn * (d / 2 + 0.16) : z);
-      curb.castShadow = false; scene.add(curb);
+      for (const [a, b] of segs) {
+        const segLen = b - a; if (segLen < 2) continue;
+        const mid = (a + b) / 2;
+        const sw = alongX0 ? segLen : 3.4, sd = alongX0 ? 3.4 : segLen;
+        const sx = alongX0 ? mid : x + sgn * (w / 2 + 1.7);
+        const sz = alongX0 ? z + sgn * (d / 2 + 1.7) : mid;
+        const walk = box(sw, 0.16, sd, walkMat, sx, 0.08, sz);
+        walk.castShadow = false; scene.add(walk);
+        const curb = box(alongX0 ? segLen : 0.32, 0.2, alongX0 ? 0.32 : segLen, curbMat,
+          alongX0 ? mid : x + sgn * (w / 2 + 0.16), 0.1,
+          alongX0 ? z + sgn * (d / 2 + 0.16) : mid);
+        curb.castShadow = false; scene.add(curb);
+      }
       const edge = new THREE.Mesh(
         new THREE.PlaneGeometry(w > d ? w : 0.2, w > d ? 0.2 : d),
         new THREE.MeshBasicMaterial({ color: 0xe8dcc0 }));
@@ -732,15 +751,17 @@ export function buildWorld(scene) {
   /* buildings: Lantern Row hero street first, then district grids */
   const bazaar = DISTRICTS[1];
   let seed = 1000;
-  for (let i = 0; i < 7; i++) {
-    placeBuilding(scene, bazaar, -45, -38 + i * 19, Math.PI / 2, seed += 37, colliders);
-    placeBuilding(scene, bazaar, -11, -29 + i * 19, -Math.PI / 2, seed += 41, colliders);
+  for (const bz of [-44, -25, -6, 48, 67, 86]) {
+    placeBuilding(scene, bazaar, -45, bz, Math.PI / 2, seed += 37, colliders);
+  }
+  for (const bz of [-35, -16, 3, 48, 67, 86]) {
+    placeBuilding(scene, bazaar, -11, bz, -Math.PI / 2, seed += 41, colliders);
   }
   const landmarkSpots = [[0, 196, 26], [150, -118, 20], [-178, -78, 30], [188, 72, 16],
     [205, 128, 16], [-118, 138, 20], [-8, -38, 18], [196, 168, 16], [-28, -64, 30]];
-  let buildingCount = 14;
+  let buildingCount = 12;
   for (const d of DISTRICTS) {
-    const target = d.id === 'beacon' ? 4 : d.id === 'bazaar' ? 8 : 13;
+    const target = d.id === 'beacon' ? 4 : d.id === 'bazaar' ? 10 : 13;
     let placed = 0, guard = 0;
     while (placed < target && guard++ < 260) {
       const x = d.x + range(rng, -d.w / 2 + 13, d.w / 2 - 13);
