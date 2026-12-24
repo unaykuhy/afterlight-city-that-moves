@@ -54,8 +54,8 @@ scene.add(hemi);
 const clouds = [];
 {
   const rng = seeded(4242);
-  const cloudMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 1, transparent: true, opacity: 0.82, flatShading: true,
+  const cloudMat = new THREE.MeshBasicMaterial({
+    color: 0xfff6e8, transparent: true, opacity: 0.34, fog: false,
   });
   for (let i = 0; i < 26; i++) {
     const cloud = new THREE.Group();
@@ -82,7 +82,7 @@ function applyCulling() {
   const focus = mode === 'menu' ? { x: -28, z: 40 } : player.pos;
   for (const o of world.cullables) {
     const dx = o.position.x - focus.x, dz = o.position.z - focus.z;
-    o.visible = dx * dx + dz * dz < 205 * 205;
+    o.visible = dx * dx + dz * dz < 170 * 170;
   }
 }
 const colliders = world.colliders;
@@ -125,7 +125,7 @@ const player = {
   pos: new THREE.Vector3(POINTS.spawn[0], 0, POINTS.spawn[1]),
   velY: 0, yaw: 0.6, speed: 0, grounded: true, vehicle: null, stamina: 1,
 };
-let camYaw = 2.6, camPitch = 0.34, camDist = 9.5;
+let camYaw = 1.25, camPitch = 0.32, camDist = 9.5;
 
 const districtHome = {
   harbor: [-158, 40], bazaar: [-28, 30], clock: [142, -96],
@@ -158,7 +158,7 @@ function addVehicle(built, x, z, yaw, name) {
   vehicles.push(v);
   return v;
 }
-addVehicle(makeScooter(0x2aa8a0, 0xff7043), -140, 24, 0.7, 'Kai\'s Scooter');
+addVehicle(makeScooter(0x2aa8a0, 0xff7043), -146, 31, 1.2, 'Kai\'s Scooter');
 addVehicle(makeVan(0xd9a64f), -16, 44, Math.PI, 'Afterlight Delivery Van');
 addVehicle(makeBoat(0x267c7c), -70, WORLD.canalZ, Math.PI / 2, 'Harbor Boat');
 // parked, differently-dressed traffic
@@ -506,7 +506,7 @@ function lightBeacon() {
   S.beaconLit = true;
   for (const id of Object.keys(S.generators)) setGenerator(id, true);
   world.lighthouse.lampMat.emissiveIntensity = 3.2;
-  world.lighthouse.beamMat.opacity = 0.34;
+  world.lighthouse.beamMat.opacity = 0.07;
   sfx.beacon();
   save(); refreshObjective();
   if (!S.endingSeen && !SHOT) {
@@ -522,7 +522,7 @@ function lightBeacon() {
 function applyStateToWorld() {
   for (const id of Object.keys(S.generators)) setGenerator(id, !!S.generators[id]);
   world.lighthouse.lampMat.emissiveIntensity = S.beaconLit ? 3.2 : 0.25;
-  world.lighthouse.beamMat.opacity = S.beaconLit ? 0.34 : 0;
+  world.lighthouse.beamMat.opacity = S.beaconLit ? 0.07 : 0;
   for (const c of collectibles) {
     c.taken = S.collectibles.includes(c.id);
     c.mesh.visible = !c.taken;
@@ -619,7 +619,7 @@ function openShop(shop) {
 function nearestInteractable() {
   const px = player.pos.x, pz = player.pos.z;
   const found = [];
-  const add = (dist, label, action) => found.push({ dist, label, action });
+  const add = (dist, label, action, prio = 3) => found.push({ dist, label, action, prio });
   if (player.vehicle) {
     add(0, `<b>F</b> Leave ${player.vehicle.name}`, () => exitVehicle());
     return found[0];
@@ -630,11 +630,11 @@ function nearestInteractable() {
   }
   for (const shop of SHOPS) {
     const d = Math.hypot(shop.x - px, shop.z - pz);
-    if (d < 5) add(d, `<b>E</b> Shop at ${shop.name}`, () => openShop(shop));
+    if (d < 5) add(d, `<b>E</b> Shop at ${shop.name}`, () => openShop(shop), 2);
   }
   for (const v of vehicles) {
     const d = Math.hypot(v.pos.x - px, v.pos.z - pz);
-    if (d < 4.2) add(d, `<b>F</b> Ride ${v.name}`, () => enterVehicle(v));
+    if (d < 4.2) add(d, `<b>F</b> Ride ${v.name}`, () => enterVehicle(v), 1);
   }
   // main quest points
   const q = MAIN_QUESTS[S.stage];
@@ -693,7 +693,10 @@ function nearestInteractable() {
       save(); refreshHud();
     });
   }
-  found.sort((a, b) => a.dist - b.dist);
+  for (const f of found) {
+    if (/coil|switch|repeater|lighthouse|Side|Ledger|Lanterns|Tune|Courier|Heartworks|Roots|Debt|Memory/.test(f.label)) f.prio = 0;
+  }
+  found.sort((a, b) => a.prio - b.prio || a.dist - b.dist);
   return found[0] || null;
 }
 function enterVehicle(v) {
@@ -1177,7 +1180,7 @@ function stageShot(n) {
     S.beaconLit = true;
     for (const id of Object.keys(S.generators)) setGenerator(id, true);
     world.lighthouse.lampMat.emissiveIntensity = 3.2;
-    world.lighthouse.beamMat.opacity = 0.34;
+    world.lighthouse.beamMat.opacity = 0.07;
   }
   const staged = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, camYaw, camPitch, camDist };
   applyStateToWorld();
@@ -1206,14 +1209,15 @@ if (SHOT) stageShot(SHOT);
 let last = performance.now(), saveTimer = 0, hudTimer = 0, elapsed = 0, cullTimer = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
   elapsed += dt;
   const t = elapsed;
 
   if (mode === 'playing') {
     S.playSeconds += dt;
-    updatePlayer(dt);
+    const steps = Math.max(1, Math.ceil(dt / 0.04));
+    for (let i = 0; i < steps; i++) updatePlayer(dt / steps);
     // collectibles
     for (const c of collectibles) {
       if (c.taken) continue;
@@ -1343,6 +1347,7 @@ window.AFTERLIGHT = {
   npcs: npcs.length, vehicles: vehicles.length, collectibles: collectibles.length,
   player: () => ({ x: player.pos.x, z: player.pos.z, vehicle: player.vehicle?.kind || null }),
   teleport: (x, z) => { player.pos.set(x, 0, z); },
+  npc: (name) => { const n = npcByName(name); return n && { x: n.pos.x, z: n.pos.z }; },
   start: () => startGame(true),
   mode: () => mode,
   renderInfo: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),

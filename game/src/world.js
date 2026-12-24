@@ -11,7 +11,7 @@ import {
 } from './textures.js';
 
 export const POINTS = {
-  spawn: [-146, 18],
+  spawn: [-152, 28],
   coils: [[-58, 44], [-6, 66], [-38, -6]],
   switches: [[128, 62], [170, 70], [142, 138]],
   repeaters: [[-156, -118], [142, -92]],
@@ -353,9 +353,9 @@ function makeLighthouse() {
   });
   const beam = new THREE.Group();
   for (const s of [1, -1]) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 150, 20, 1, true), beamMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(6.5, 130, 20, 1, true), beamMat);
     cone.rotation.z = s * Math.PI / 2;
-    cone.position.x = s * 75;
+    cone.position.x = s * 65;
     beam.add(cone);
   }
   beam.position.y = 70.6;
