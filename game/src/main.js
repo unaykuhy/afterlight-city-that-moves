@@ -1234,6 +1234,29 @@ function stageShot(n) {
     world.lighthouse.lampMat.emissiveIntensity = 3.2;
     world.lighthouse.beamMat.opacity = 0.045;
   }
+  else if (n === '5') { // Old Harbor
+    S.stage = 0; S.time = 9.8; weather = 'CLEAR';
+    player.pos.set(-158, 0, 30); player.yaw = 0.4;
+    camYaw = 0.35; camPitch = 0.16; camDist = 8;
+  } else if (n === '6') { // Clockwork Heights
+    S.stage = 3; S.time = 15.2; weather = 'CLEAR';
+    player.pos.set(128, 0, -78); player.yaw = 2.6;
+    camYaw = 2.75; camPitch = 0.2; camDist = 10;
+  } else if (n === '7') { // Ironworks
+    S.stage = 2; S.time = 13.4; weather = 'CLEAR';
+    player.pos.set(136, 0, 66); player.yaw = 0.9;
+    camYaw = 0.75; camPitch = 0.18; camDist = 10;
+  } else if (n === '8') { // aerial over Lantern Row
+    S.stage = 1; S.sub = 1; S.time = 11.6; weather = 'CLEAR';
+    player.pos.set(-28, 0, 40); player.yaw = 0.5;
+    camYaw = 0.45; camPitch = 0.95; camDist = 85;
+  } else if (n === '9') { // aerial whole city
+    S.stage = 4; S.time = 12.4; weather = 'CLEAR';
+    player.pos.set(0, 0, 10); player.yaw = 0.3;
+    camYaw = 0.25; camPitch = 1.05; camDist = 330;
+    S.beaconLit = true;
+    for (const id of Object.keys(S.generators)) setGenerator(id, true);
+  }
   const staged = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, camYaw, camPitch, camDist };
   applyStateToWorld();
   player.pos.set(staged.x, 0, staged.z); player.yaw = staged.yaw;
