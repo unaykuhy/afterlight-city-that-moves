@@ -95,16 +95,18 @@ function makeBuilding(district, seed, colliders) {
     { roughness: 0.9, bumpScale: 0.8 });
   const roofY = h + 0.27;
   if (roofKind === 'gable' || roofKind === 'thatch') {
-    const r = prism(w + 1.1, range(rng, 2.2, 3.6), d + 1.1, roofMat);
+    const roofH = range(rng, 2.2, 3.6);
+    const r = prism(w + 1.1, roofH, d + 1.1, roofMat);
     r.position.y = roofY; if (rng() < 0.5) r.rotation.y = Math.PI / 2;
     g.add(r);
-    const ridge = cyl(0.14, 0.14, (r.rotation.y ? d : w) + 1.2, trim, 0, roofY + 2.4, 0, 8);
+    const ridge = cyl(0.14, 0.14, (r.rotation.y ? d : w) + 1.2, trim, 0, roofY + roofH, 0, 8);
     ridge.rotation.z = Math.PI / 2; if (r.rotation.y) ridge.rotation.y = Math.PI / 2;
     g.add(ridge);
   } else if (roofKind === 'hip') {
-    const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, range(rng, 2.6, 4), 4), roofMat);
-    r.rotation.y = Math.PI / 4; r.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
-    r.position.y = roofY + 1.6; r.castShadow = true; g.add(r);
+    const roofH = range(rng, 2.6, 4);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, roofH, 4), roofMat);
+    r.rotation.y = Math.PI / 4; r.scale.set((w + 1) / Math.max(w, d), 1, (d + 1) / Math.max(w, d));
+    r.position.y = roofY + roofH / 2; r.castShadow = true; g.add(r);
   } else if (roofKind === 'dome') {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, d) * 0.52, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), roofMat);
     dome.position.y = roofY; dome.castShadow = true; g.add(dome);
@@ -113,6 +115,7 @@ function makeBuilding(district, seed, colliders) {
   } else if (roofKind === 'mansard') {
     const r = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.3, Math.max(w, d) * 0.68, 2.7, 4), roofMat);
     r.rotation.y = Math.PI / 4; r.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+    r.scale.set((w + 0.8) / Math.max(w, d), 1, (d + 0.8) / Math.max(w, d));
     r.position.y = roofY + 1.35; r.castShadow = true; g.add(r);
     for (let i = 0; i < 3; i++) { // dormers
       const dormer = box(1.1, 1.3, 0.8, wall, -w / 4 + i * w / 4, roofY + 0.8, d / 2 - 0.7);
@@ -125,8 +128,13 @@ function makeBuilding(district, seed, colliders) {
       r.position.set(-w / 3 + i * w / 3, roofY, 0); g.add(r);
     }
   } else if (roofKind === 'shed') {
-    const r = box(w + 1, 0.24, d + 1.4, roofMat, 0, roofY + 0.8, 0);
-    r.rotation.x = range(rng, 0.14, 0.26); g.add(r);
+    const tilt = range(rng, 0.14, 0.26);
+    const r = box(w + 1, 0.24, d + 1.4, roofMat, 0, roofY + 0.55, 0);
+    r.rotation.x = tilt; g.add(r);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const postH = 0.55 - sz * Math.sin(tilt) * (d / 2);
+      g.add(box(0.18, Math.max(0.2, postH), 0.18, trim, sx * (w / 2 - 0.3), roofY + Math.max(0.2, postH) / 2, sz * (d / 2 - 0.3)));
+    }
   } else { // flat parapet + rooftop life
     g.add(box(w + 0.3, 0.75, 0.32, trim, 0, roofY + 0.35, d / 2));
     g.add(box(w + 0.3, 0.75, 0.32, trim, 0, roofY + 0.35, -d / 2));
@@ -139,10 +147,10 @@ function makeBuilding(district, seed, colliders) {
   // chimney / water tank / antenna — one signature per roof
   const sig = rng();
   if (sig < 0.4) {
-    g.add(box(0.85, 1.9, 0.85, plain(0x8a5a48, 0.95), range(rng, -w / 3, w / 3), roofY + 1.4, range(rng, -d / 3, d / 3)));
+    g.add(box(0.85, 1.9, 0.85, plain(0x8a5a48, 0.95), range(rng, -w / 3, w / 3), roofY + 0.95, range(rng, -d / 3, d / 3)));
   } else if (sig < 0.7) {
     const tank = cyl(1.05, 1.05, 1.7, material(woodTexture(seed, '#96714c'), { roughness: 0.9 }),
-      range(rng, -w / 3, w / 3), roofY + 1.5, range(rng, -d / 3, d / 3), 14);
+      range(rng, -w / 3, w / 3), roofY + 0.85, range(rng, -d / 3, d / 3), 14);
     g.add(tank);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.8, 14), roofMat);
     cone.position.copy(tank.position); cone.position.y += 1.25; cone.castShadow = true; g.add(cone);
@@ -828,14 +836,14 @@ export function buildWorld(scene) {
   theatre.position.set(-8, 0, -38); scene.add(theatre);
   colliders.push({ x: -8, z: -38, hw: 10, hd: 10 });
   // skybridge arch over the canal
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(21, 0.85, 10, 36, Math.PI),
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(16, 0.85, 10, 36, Math.PI),
     plain(0xb08d57, 0.4, 0.75));
   arch.position.set(58, 1.2, WORLD.canalZ); arch.rotation.y = Math.PI / 2;
   arch.castShadow = true; scene.add(arch);
   for (let i = 0; i < 9; i++) {
     const t = i / 8, a = t * Math.PI;
-    scene.add(cyl(0.05, 0.05, Math.sin(a) * 19 + 1, plain(0x6b5a3a, 0.45, 0.7),
-      58, (Math.sin(a) * 19) / 2 + 1.6, WORLD.canalZ + Math.cos(a) * 20, 5));
+    scene.add(cyl(0.05, 0.05, Math.sin(a) * 15 + 0.5, plain(0x6b5a3a, 0.45, 0.7),
+      58, (Math.sin(a) * 15) / 2 + 1.4, WORLD.canalZ + Math.cos(a) * 15.2, 5));
   }
   // waterwheel factory wheel
   const wheelG = new THREE.Group();
@@ -1017,6 +1025,43 @@ export function buildWorld(scene) {
         const crate = box(0.9, 0.9, 0.9,
           material(woodTexture(seed += 3, '#a87c50'), { roughness: 0.92 }), x + 2.6, 0.45, z + 2.2);
         scene.add(crate);
+      }
+    }
+  }
+  // no empty land: every free block becomes courtyard, park, parking or market pad
+  {
+    const padKinds = ['plaza', 'grass', 'stone', 'sand'];
+    let padSeed = 42000;
+    for (const d of DISTRICTS) {
+      for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) {
+        const x = d.x + gx * (d.w / 5), z = d.z + gz * (d.d / 5);
+        if (onRoad(x, z, 15)) continue;
+        if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 9 && Math.abs(z - c.z) < c.hd + 9)) continue;
+        const kind = padKinds[Math.abs(gx + gz * 2) % 4];
+        const tex = groundTexture(kind, padSeed += 7).clone(); tex.needsUpdate = true;
+        tex.repeat.set(4, 4);
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(20, 20),
+          material(tex, { roughness: 0.96 }));
+        pad.rotation.x = -Math.PI / 2; pad.position.set(x, 0.07, z);
+        pad.receiveShadow = true; scene.add(pad);
+        for (let i = 0; i < 4; i++) {
+          const tree = makeTree(['palm','mangrove','shrub','banana'][padSeed % 4], padSeed += 11);
+          tree.position.set(x + range(rng, -8, 8), 0, z + range(rng, -8, 8));
+          tree.userData.cull = true; scene.add(tree);
+        }
+        for (let i = 0; i < 3; i++) {
+          const kiosk = makeKiosk(padSeed += 13);
+          const kx = x + range(rng, -7, 7), kz = z + range(rng, -7, 7);
+          kiosk.position.set(kx, 0, kz); kiosk.rotation.y = rng() * 6.28;
+          kiosk.userData.cull = true; scene.add(kiosk);
+          colliders.push({ x: kx, z: kz, hw: 2, hd: 1.4 });
+        }
+        for (let i = 0; i < 6; i++) {
+          const crate = box(0.9, 0.9, 0.9,
+            material(woodTexture(padSeed += 3, '#a87c50'), { roughness: 0.92 }),
+            x + range(rng, -8, 8), 0.45, z + range(rng, -8, 8));
+          crate.rotation.y = rng() * 3; scene.add(crate);
+        }
       }
     }
   }
