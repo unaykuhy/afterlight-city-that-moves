@@ -965,6 +965,39 @@ export function buildWorld(scene) {
       }
     }
   }
+  // every district centre gets a lived-in market row
+  {
+    const bannerCols = [0xc93a5e, 0x267c7c, 0xd9a64f, 0x715a91, 0x34865a, 0xb95a35];
+    for (const d of DISTRICTS) {
+      for (let i = -3; i <= 3; i++) {
+        const x = d.x + i * 11, z = d.z + (i % 2 ? 14 : -14);
+        if (onRoad(x, z, 6.5)) continue;
+        if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 2.5 && Math.abs(z - c.z) < c.hd + 2.5)) continue;
+        const kiosk = makeKiosk(seed += 53);
+        kiosk.position.set(x, 0, z); kiosk.rotation.y = i % 2 ? Math.PI : 0;
+        kiosk.userData.cull = true; scene.add(kiosk);
+        colliders.push({ x, z, hw: 2, hd: 1.4 });
+        const pole = cyl(0.045, 0.045, 4.6, plain(0x33383f, 0.5, 0.7), x + 3.4, 2.3, z, 8);
+        scene.add(pole);
+        const banner = box(0.85, 1.9, 0.06,
+          material(fabricTexture(bannerCols[((i % 6) + 6) % 6], seed), { roughness: 0.9 }),
+          x + 3.4, 3.55, z + 0.45);
+        scene.add(banner);
+        const planter = box(1.5, 0.55, 0.7, plain(0x8a5a3c, 0.92), x - 3.2, 0.28, z);
+        scene.add(planter);
+        for (let j = 0; j < 5; j++) {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7),
+            plain(pick(rng, [0x2e7a4a, 0x3f9a58, 0x57b06a]), 0.95));
+          leaf.scale.set(1, 0.75, 1);
+          leaf.position.set(x - 3.75 + j * 0.28, 0.72, z + range(rng, -0.15, 0.15));
+          scene.add(leaf);
+        }
+        const crate = box(0.9, 0.9, 0.9,
+          material(woodTexture(seed += 3, '#a87c50'), { roughness: 0.92 }), x + 2.6, 0.45, z + 2.2);
+        scene.add(crate);
+      }
+    }
+  }
   // benches, crates, barrels, pots scattered with intent
   for (let i = 0; i < 90; i++) {
     const d = pick(rng, DISTRICTS);

@@ -209,13 +209,17 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   // arms: upper arm + forearm with elbow, hand with fingers
   function makeArm(sx) {
     const arm = new THREE.Group(); arm.position.set(sx * 0.24, 1.56, 0);
-    arm.add(humanMesh('arm', jacketMat, sx < 0));
+    const armMesh = humanMesh('arm', jacketMat, sx < 0);
+    armMesh.scale.set(1.14, 1, 1.14); arm.add(armMesh);
     const fore = new THREE.Group(); fore.position.y = -0.3; arm.add(fore);
-    fore.add(humanMesh('fore', jacketMat, sx < 0));
+    const foreMesh = humanMesh('fore', jacketMat, sx < 0);
+    foreMesh.scale.set(1.16, 1, 1.16); fore.add(foreMesh);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.06, 12), jacketMat);
     cuff.position.y = -0.24; fore.add(cuff);
     const hand = new THREE.Group(); hand.position.y = -0.28; fore.add(hand);
-    hand.add(humanMesh('hand', skinMat, sx < 0));
+    const handMesh = humanMesh('hand', skinMat, sx < 0);
+    handMesh.scale.set(1.5, 1.42, 1.5);
+    hand.add(handMesh);
     arm.rotation.z = sx * 0.1;
     body.add(arm);
     return { arm, fore };
