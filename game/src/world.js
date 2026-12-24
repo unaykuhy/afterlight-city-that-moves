@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { DISTRICTS, SHOP_NAMES, WORLD } from './data.js';
 import {
-  seeded, pick, range, wallTexture, roofTexture, groundTexture, woodTexture,
+  seeded, pick, range, wallTexture, roofTexture, groundTexture, woodTexture, fabricTexture,
   signTexture, awningTexture, clockTexture, stripesTexture, leafTexture,
   material, plain,
 } from './textures.js';
@@ -888,7 +888,7 @@ export function buildWorld(scene) {
     kioskSpots.push([x, z]);
   }
   // hero street kiosks
-  for (const [x, z] of [[-36.5, 66], [-19.5, 72], [-36.5, 6], [-19.5, -16]]) {
+  for (const [x, z] of [[-36.5, 66], [-19.5, 72], [-36.5, 6], [-19.5, -16], [-36.5, 42], [-19.5, 44], [-36.5, -22], [-19.5, 88], [-36.5, 90]]) {
     const kiosk = makeKiosk(seed += 47);
     kiosk.position.set(x, 0, z); kiosk.userData.cull = true; kiosk.rotation.y = x < -28 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(kiosk); colliders.push({ x, z, hw: 2, hd: 1.4 });
@@ -928,6 +928,41 @@ export function buildWorld(scene) {
         }));
       bulb.position.set(x, y, z); scene.add(bulb);
       animated.stringLights.push(bulb);
+    }
+  }
+  // Lantern Row dressing: banners, planters, crate stacks, parasols
+  {
+    const bannerCols = [0xc93a5e, 0x267c7c, 0xd9a64f, 0x715a91, 0x34865a];
+    for (let z = -28; z <= 84; z += 8) {
+      for (const bx of [-38.5, -17.5]) {
+        const pole = cyl(0.045, 0.045, 4.6, plain(0x33383f, 0.5, 0.7), bx, 2.3, z, 8);
+        scene.add(pole);
+        const banner = box(0.06, 1.9, 0.85,
+          material(fabricTexture(bannerCols[((Math.floor(z / 8) % 5) + 5) % 5], z), { roughness: 0.9 }),
+          bx, 3.55, z + (bx < -28 ? 0.45 : -0.45));
+        scene.add(banner);
+      }
+      for (const px of [-36.8, -19.2]) {
+        const planter = box(1.5, 0.55, 0.7, plain(0x8a5a3c, 0.92), px, 0.28, z + 4);
+        scene.add(planter);
+        for (let i = 0; i < 5; i++) {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7),
+            plain(pick(rng, [0x2e7a4a, 0x3f9a58, 0x57b06a]), 0.95));
+          leaf.scale.set(1, 0.75, 1);
+          leaf.position.set(px - 0.55 + i * 0.28, 0.72, z + 4 + range(rng, -0.15, 0.15));
+          scene.add(leaf);
+        }
+      }
+      if (z % 16 === 0) {
+        for (const cx of [-37.5, -18.5]) {
+          const stack = box(0.9, 0.9, 0.9,
+            material(woodTexture(seed += 3, '#a87c50'), { roughness: 0.92 }), cx, 0.45, z + 2);
+          scene.add(stack);
+          const top = box(0.7, 0.7, 0.7,
+            material(woodTexture(seed += 3, '#96714c'), { roughness: 0.92 }), cx, 1.25, z + 2);
+          top.rotation.y = 0.4; scene.add(top);
+        }
+      }
     }
   }
   // benches, crates, barrels, pots scattered with intent
@@ -999,6 +1034,6 @@ export function buildWorld(scene) {
   scene.traverse((o) => { if (o.userData.cull) cullables.push(o); });
   return {
     colliders, animated, lighthouse, generators, cullables,
-    counts: { buildings: buildingCount, trees: treeCount, kiosks: kioskSpots.length + 4 },
+    counts: { buildings: buildingCount, trees: treeCount, kiosks: kioskSpots.length + 9 },
   };
 }

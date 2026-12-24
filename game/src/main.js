@@ -167,6 +167,35 @@ const npcs = NPC_DEFS.map((def, i) => {
   };
 });
 const npcByName = (name) => npcs.find((n) => n.name === name);
+// ambient crowd: the city must feel lived-in, not staged
+{
+  const rng = seeded(31337);
+  const jackets = [0xc93a5e, 0x267c7c, 0xd9a64f, 0x715a91, 0x34865a, 0xe8e4da, 0x35485b, 0xb95a35, 0xef8ab4, 0x42a9a3];
+  const hairs = [0x1c1410, 0x3a2818, 0x6b4a2e, 0xb8b0a4, 0x8a3a2e];
+  const styles = ['short', 'long', 'bun', 'ponytail', 'cap', 'bob', 'afro', 'beard'];
+  const crowdSpots = [];
+  for (let i = 0; i < 14; i++) crowdSpots.push([-28 + range(rng, -7, 7), range(rng, -20, 82), 'bazaar']);
+  for (let i = 0; i < 8; i++) crowdSpots.push([-158 + range(rng, -30, 30), 40 + range(rng, -26, 26), 'harbor']);
+  for (let i = 0; i < 6; i++) crowdSpots.push([142 + range(rng, -28, 28), -96 + range(rng, -24, 24), 'clock']);
+  for (let i = 0; i < 5; i++) crowdSpots.push([-156 + range(rng, -26, 26), -124 + range(rng, -22, 22), 'verdant']);
+  for (let i = 0; i < 5; i++) crowdSpots.push([150 + range(rng, -26, 26), 84 + range(rng, -22, 22), 'iron']);
+  crowdSpots.forEach(([x, z, district], i) => {
+    const person = makePerson({
+      jacket: pick(rng, jackets), hair: pick(rng, hairs),
+      hairStyle: pick(rng, styles), seed: 900 + i,
+    });
+    const pos = new THREE.Vector3(x, 0, z);
+    person.root.position.copy(pos);
+    scene.add(person.root);
+    npcs.push({
+      name: 'Citizen', district, role: 'Neighbour',
+      line: 'Afterlight feels alive again, courier.',
+      person, pos, home: pos.clone(), target: pos.clone(),
+      wait: rng() * 5, speed: 0,
+      activity: activities[i % activities.length], rng: seeded(6000 + i * 97),
+    });
+  });
+}
 
 const vehicles = [];
 function addVehicle(built, x, z, yaw, name) {
@@ -191,6 +220,10 @@ addVehicle(makeBoat(0x267c7c), -70, WORLD.canalZ, Math.PI / 2, 'Harbor Boat');
         pick(rng, [0xf3e6cc, 0x2c2f34, 0xff7043]));
     addVehicle(v, x, z, rng() * 6.28, i % 3 === 2 ? 'Parked Van' : 'Parked Scooter');
   });
+  for (const [x, z, yaw] of [[-35.8, 34, 0.2], [-20.2, 22, Math.PI], [-35.8, -2, 0.1], [-20.2, 58, Math.PI + 0.2], [-35.8, 78, 0]]) {
+    addVehicle(makeScooter(pick(rng, [0xc93a5e, 0xf2c14e, 0x34865a, 0x42a9a3, 0xef62b4]),
+      pick(rng, [0xf3e6cc, 0x2c2f34])), x, z, yaw, 'Parked Scooter');
+  }
   for (let i = 0; i < 5; i++) {
     const boat = makeBoat(pick(rng, [0xb95a35, 0x34865a, 0x715a91, 0xd9a64f, 0x35485b]));
     addVehicle(boat, -190 + i * 88, WORLD.canalZ + (i % 2 ? 6 : -6), Math.PI / 2 + (i % 2) * Math.PI, 'Canal Boat');
