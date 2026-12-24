@@ -97,7 +97,7 @@ export function loft(rings, segments = 20) {
 export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) {
   const rng = seeded(seed * 911 + 17);
   const skin = pick(rng, SKIN);
-  const trousers = hero ? 0x26334a : pick(rng, TROUSERS);
+  const trousers = hero ? 0x3d5a73 : pick(rng, TROUSERS);
   const scale = hero ? 1 : range(rng, 0.92, 1.08);
   const build = hero ? 1 : range(rng, 0.86, 1.22); // slim to broad
   const root = new THREE.Group();
@@ -227,13 +227,16 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   const shoeColour = hero ? 0xf2c14e : pick(rng, [0xf2c14e, 0xe8e4da, 0xb95a35, 0x35485b, 0x7a4a2e]);
   function makeLeg(sx) {
     const leg = new THREE.Group(); leg.position.set(sx * 0.105, 0.96, 0);
-    leg.add(humanMesh('leg', trouserMat, sx < 0));
+    const thighMesh = humanMesh('leg', trouserMat, sx < 0);
+    thighMesh.scale.set(1.16, 1, 1.16); leg.add(thighMesh);
     const shin = new THREE.Group(); shin.position.y = -0.45; leg.add(shin);
-    shin.add(humanMesh('shin', trouserMat, sx < 0));
+    const shinMesh = humanMesh('shin', trouserMat, sx < 0);
+    shinMesh.scale.set(1.18, 1, 1.18); shin.add(shinMesh);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.07, 12), trouserMat);
     cuff.position.y = -0.4; shin.add(cuff);
     const shoeMat = material(fabricTexture(shoeColour, seed + 8), { roughness: 0.72 });
     const shoe = humanMesh('shoe', shoeMat, sx < 0);
+    shoe.scale.set(1.18, 1.12, 1.12);
     shoe.position.set(0, -0.41, 0); shin.add(shoe);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.03, 0.27), plain(0xf6f2e8, 0.9));
     sole.position.set(0, -0.505, 0.055); shin.add(sole);

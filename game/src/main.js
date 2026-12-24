@@ -1293,7 +1293,7 @@ function frame(now) {
   cullTimer += dt;
   if (cullTimer > 0.4) { cullTimer = 0; applyCulling(); }
   updateNpcs(mode === 'playing' || mode === 'menu' ? dt : 0, t);
-  if (!player.vehicle) animatePerson(kai, player.speed, t, 'idle');
+  if (!player.vehicle) animatePerson(kai, SHOT === '1' ? 3.4 : player.speed, t, 'idle');
   updateSky(mode === 'playing' ? dt : dt * 0.25);
 
   // world animation
