@@ -165,7 +165,22 @@ export function roofTexture(kind, seed) {
   });
 }
 
+const PHOTO = {
+  asphalt: 'assets/asphalt_02.jpg', grass: 'assets/leafy_grass.jpg',
+  stone: 'assets/cobblestone_floor_01.jpg', plaza: 'assets/cobblestone_floor_01.jpg',
+};
+const photoCache = new Map();
+function photoTex(url) {
+  if (photoCache.has(url)) return photoCache.get(url);
+  const t = new THREE.TextureLoader().load(url);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  photoCache.set(url, t);
+  return t;
+}
 export function groundTexture(kind, seed = 7) {
+  if (PHOTO[kind]) return photoTex(PHOTO[kind]);
   return canvasTex(`ground-${kind}`, 384, 384, (ctx, w, h) => {
     const rng = seeded(seed + kind.length * 131);
     const base = { asphalt: '#484e58', stone: '#8d8474', grass: '#47743c',

@@ -1,0 +1,4 @@
+Textures: Poly Haven (polyhaven.com), CC0 1.0 Universal.
+asphalt_02, leafy_grass, cobblestone_floor_01, clay_roof_tiles,
+painted_plaster_wall, wood_planks. Downloaded 2026-12-24 via api.polyhaven.com,
+MD5 verified against official files API, resized to 512px.

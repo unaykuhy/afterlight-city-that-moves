@@ -3,7 +3,7 @@
 // five main chapters, eight side quests, sixty-five collectibles, one beacon.
 import * as THREE from 'three';
 import { DISTRICTS, NPC_DEFS, MAIN_QUESTS, SIDE_QUESTS, SHOPS, COLLECTIBLE_KINDS, DIALOG_EXTRA, WORLD } from './data.js';
-import { buildWorld, districtAt, POINTS } from './world.js';
+import { buildWorld, districtAt, POINTS, groundHeight } from './world.js';
 import { makePerson, animatePerson, makeScooter, makeVan, makeBoat } from './actors.js';
 import { seeded, pick, range, plain } from './textures.js';
 
@@ -199,7 +199,7 @@ const npcByName = (name) => npcs.find((n) => n.name === name);
 
 const vehicles = [];
 function addVehicle(built, x, z, yaw, name) {
-  built.group.position.set(x, built.kind === 'boat' ? 0.1 : 0, z);
+  built.group.position.set(x, built.kind === 'boat' ? 0.1 : groundHeight(x, z), z);
   built.group.rotation.y = yaw;
   scene.add(built.group);
   const v = { ...built, name, pos: built.group.position, yaw, speed: 0, home: [x, z, yaw] };
@@ -964,7 +964,8 @@ function updatePlayer(dt) {
   if (!player.grounded) {
     player.velY -= 17 * dt;
     player.pos.y += player.velY * dt;
-    if (player.pos.y <= 0) { player.pos.y = 0; player.velY = 0; player.grounded = true; }
+    const gy = groundHeight(player.pos.x, player.pos.z);
+    if (player.pos.y <= gy) { player.pos.y = gy; player.velY = 0; player.grounded = true; }
   }
   collide(player.pos, 0.55);
   kai.root.position.copy(player.pos);
@@ -1055,6 +1056,7 @@ function updateNpcs(dt, t) {
         npc.person.root.rotation.y = Math.atan2(player.pos.x - npc.pos.x, player.pos.z - npc.pos.z);
     }
     npc.person.root.position.copy(npc.pos);
+    npc.person.root.position.y = groundHeight(npc.pos.x, npc.pos.z);
     animatePerson(npc.person, npc.speed, t, npc.activity);
   }
 }
@@ -1185,6 +1187,7 @@ function stageShot(n) {
     npc.pos.set(x, 0, z); npc.home.copy(npc.pos); npc.target.copy(npc.pos);
     npc.wait = 999; npc.activity = activity;
     npc.person.root.position.copy(npc.pos);
+    npc.person.root.position.y = groundHeight(npc.pos.x, npc.pos.z);
     npc.person.root.rotation.y = yaw;
   };
   if (n === '1') {

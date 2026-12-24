@@ -30,6 +30,15 @@ export function districtAt(x, z) {
   }
   return best;
 }
+export function groundHeight(x, z) {
+  // gentle hills: roads climb and dip, flat at canal, hero street, plaza, lighthouse
+  let h = Math.sin(x * 0.016 + 1.3) * 1.5 + Math.cos(z * 0.019 - 0.6) * 1.3
+    + Math.sin((x + z) * 0.008) * 0.9;
+  const flat = (cx, cz, r) => Math.min(1, Math.max(0, (Math.hypot(x - cx, z - cz) - r) / 45));
+  h *= flat(-28, 40, 55) * flat(0, 196, 40) * flat(-28, -64, 30);
+  h *= Math.min(1, Math.max(0, (Math.abs(z - WORLD.canalZ) - 20) / 35));
+  return h;
+}
 function onRoad(x, z, pad = 9) {
   if (Math.abs(z - WORLD.canalZ) < WORLD.canalHalf + pad) return true;
   for (const rx of ROAD_X) if (Math.abs(x - rx) < pad) return true;
@@ -600,19 +609,31 @@ export function buildWorld(scene) {
   const island = new THREE.Mesh(new THREE.CylinderGeometry(330, 355, 3.2, 56),
     material(groundTexture('sand', 4), { roughness: 1 }));
   island.position.y = -1.6; island.receiveShadow = true; scene.add(island);
-  const base = new THREE.Mesh(new THREE.PlaneGeometry(496, 496),
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(496, 496, 72, 72),
     material(groundTexture('stone', 9), { roughness: 0.98 }));
   base.rotation.x = -Math.PI / 2; base.position.y = 0.01; base.receiveShadow = true; scene.add(base);
   base.material.map.repeat.set(42, 42);
+  {
+    const pos = base.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++)
+      pos.setZ(i, groundHeight(pos.getX(i), -pos.getY(i)));
+    base.geometry.computeVertexNormals();
+  }
 
   // district grounds
   const groundKind = { harbor: 'sand', bazaar: 'plaza', clock: 'stone', iron: 'mud', verdant: 'grass', beacon: 'stone' };
   for (const d of DISTRICTS) {
     const tex = groundTexture(groundKind[d.id], d.x);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.d),
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.d, 28, 28),
       material(tex, { roughness: 0.98 }));
     m.material.map = tex.clone(); m.material.map.needsUpdate = true;
     m.material.map.repeat.set(d.w / 9, d.d / 9);
+    {
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++)
+        pos.setZ(i, groundHeight(d.x + pos.getX(i), d.z - pos.getY(i)));
+      m.geometry.computeVertexNormals();
+    }
     m.rotation.x = -Math.PI / 2; m.position.set(d.x, 0.045, d.z);
     m.receiveShadow = true; scene.add(m);
   }
@@ -622,7 +643,14 @@ export function buildWorld(scene) {
   function road(x, z, w, d, rot = 0) {
     const tex = roadTex.clone(); tex.needsUpdate = true;
     tex.repeat.set(Math.max(1, w / 16), Math.max(1, d / 16));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material(tex, { roughness: 0.94 }));
+    const segX = Math.max(1, Math.round(w / 9)), segZ = Math.max(1, Math.round(d / 9));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, segX, segZ), material(tex, { roughness: 0.94 }));
+    {
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++)
+        pos.setZ(i, groundHeight(x + pos.getX(i), z - pos.getY(i)));
+      m.geometry.computeVertexNormals();
+    }
     m.rotation.x = -Math.PI / 2; m.rotation.z = rot;
     m.position.set(x, 0.09, z); m.receiveShadow = true; scene.add(m);
     // raised paved sidewalks + curbs so streets read as streets, not slabs
@@ -1132,6 +1160,11 @@ export function buildWorld(scene) {
 
   const cullables = [];
   scene.traverse((o) => { if (o.userData.cull) cullables.push(o); });
+  for (const child of scene.children) {
+    if (child.isMesh && child.geometry?.type === 'PlaneGeometry') continue;
+    if (Math.abs(child.position.z - WORLD.canalZ) < 18) continue;
+    if (child.position.y < 3) child.position.y += groundHeight(child.position.x, child.position.z);
+  }
   return {
     colliders, animated, lighthouse, generators, cullables,
     counts: { buildings: buildingCount, trees: treeCount, kiosks: kioskSpots.length + 9 },
