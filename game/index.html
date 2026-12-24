@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFTERLIGHT — The City That Moves</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="176" height="176"></canvas>
+    <div id="district-label">OLD HARBOR</div>
+  </div>
+  <div id="top-right">
+    <div id="clock">17:40 · CLEAR</div>
+    <div id="coins">◉ 120 COINS</div>
+    <div id="collect-count">✦ 0 / 65</div>
+  </div>
+  <div id="objective">
+    <div class="obj-kicker">MAIN OBJECTIVE · ACTIVE</div>
+    <div id="objective-title">RESTORE THE BEACON</div>
+    <div id="objective-text">Talk to the harbor technician.</div>
+    <div id="objective-dist">Old Harbor · 42 m</div>
+  </div>
+  <div id="vitals">
+    <div class="bar-label">KAI · COURIER OF AFTERLIGHT</div>
+    <div class="bar"><div id="stamina"></div></div>
+    <div id="speed"></div>
+  </div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="tutorial" class="hidden"></div>
+  <div id="route-arrow">➤</div>
+</div>
+
+<div id="menu">
+  <div class="menu-card">
+    <div class="menu-kicker">A COMPLETE OPEN WORLD · SIX DISTRICTS · ONE DYING LIGHT</div>
+    <h1>AFTERLIGHT</h1>
+    <div class="menu-sub">THE CITY THAT MOVES</div>
+    <p>Restore a flooded coastal city. Cross it on foot, by scooter, van and boat.
+       Wake three generators, help thirty neighbours, and bring the great lighthouse
+       back to life before the rising tide swallows everything.</p>
+    <button id="btn-new">▶ &nbsp;NEW GAME</button>
+    <button id="btn-continue">↻ &nbsp;CONTINUE</button>
+    <button id="btn-settings">⚙ &nbsp;SETTINGS</button>
+    <button id="btn-controls">⌨ &nbsp;CONTROLS</button>
+    <button id="btn-credits">✦ &nbsp;CREDITS</button>
+    <div class="menu-foot">WASD move · Mouse camera · E interact · F ride · M map · Tab quests · Esc pause</div>
+  </div>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="panel-card">
+    <button id="panel-close">×</button>
+    <div id="panel-body"></div>
+  </div>
+</div>
+
+<div id="dialog" class="hidden">
+  <div id="dialog-name">MIRA</div>
+  <div id="dialog-text"></div>
+  <div id="dialog-actions"></div>
+</div>
+
+<div id="ending" class="hidden">
+  <div class="ending-card">
+    <div class="menu-kicker">THE LAST LIGHT RETURNS</div>
+    <h1>AFTERLIGHT</h1>
+    <p id="ending-stats"></p>
+    <p>The beacon turns over a living city: markets lit, cranes awake,
+       boats crossing gold water, and every district answering the light.</p>
+    <button id="btn-freeroam">CONTINUE IN FREE ROAM</button>
+    <button id="btn-ending-menu">MAIN MENU</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
