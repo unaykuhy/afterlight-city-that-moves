@@ -171,12 +171,10 @@ const PHOTO = {
 };
 const photoCache = new Map();
 function photoTex(url) {
-  if (photoCache.has(url)) return photoCache.get(url);
   const t = new THREE.TextureLoader().load(url);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
-  photoCache.set(url, t);
   return t;
 }
 export function groundTexture(kind, seed = 7) {
