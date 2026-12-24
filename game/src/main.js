@@ -1265,6 +1265,8 @@ function stageShot(n) {
   if (n === '4') { S.beaconLit = true; refreshObjective(); }
   applyCulling(); drawMinimap(); refreshObjective();
   $('district-label').textContent = districtAt(player.pos.x, player.pos.z).name;
+  const gens = Object.values(S.generators).filter(Boolean).length;
+  const gc = $('gen-count'); if (gc) gc.textContent = `⚡ GENERATORS ${gens} / 4`;
   renderTutorial();
 }
 
@@ -1393,6 +1395,8 @@ function frame(now) {
     hudTimer = 0;
     drawMinimap();
     $('district-label').textContent = districtAt(player.pos.x, player.pos.z).name;
+  const gens = Object.values(S.generators).filter(Boolean).length;
+  const gc = $('gen-count'); if (gc) gc.textContent = `⚡ GENERATORS ${gens} / 4`;
     refreshObjective();
     const it = nearestInteractable();
     const prompt = $('prompt');
