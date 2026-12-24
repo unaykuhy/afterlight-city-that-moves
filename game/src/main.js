@@ -38,6 +38,23 @@ const skyMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(c, 1.0); }`,
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1100, 28, 18), skyMat));
+// procedural environment lighting: sky gradient + sun disc + ground bounce,
+// generated locally so PBR paint/glass/metal reflect a real environment
+{
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), skyMat.clone());
+  envSky.material.side = THREE.BackSide;
+  envScene.add(envSky);
+  const envSun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff2d0 }));
+  envSun.position.set(28, 34, 18); envScene.add(envSun);
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(48, 24),
+    new THREE.MeshBasicMaterial({ color: 0x5c6a52 }));
+  envGround.rotation.x = -Math.PI / 2; envGround.position.y = -6; envScene.add(envGround);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  scene.environmentIntensity = 0.55;
+}
 
 const sun = new THREE.DirectionalLight(0xffe2b0, 3);
 sun.castShadow = true;
@@ -46,7 +63,7 @@ sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
 sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
 sun.shadow.camera.far = 520;
 sun.shadow.bias = -0.0004;
-sun.shadow.intensity = 0.34;
+sun.shadow.intensity = 0.62;
 sun.shadow.radius = 5;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xbfe0f2, 0x5c6a4a, 0.95);
@@ -1141,7 +1158,7 @@ function stageShot(n) {
     // Hero: Lantern Row, canal and boat midground, lighthouse background.
     S.stage = 1; S.sub = 1; S.time = 11.6; weather = 'CLEAR';
     player.pos.set(-33, 0, 52); player.yaw = 0.55;
-    camYaw = 0.08; camPitch = 0.13; camDist = 6.2;
+    camYaw = 0.08; camPitch = 0.1; camDist = 4.7;
     const scooter = vehicles[0];
     scooter.pos.set(-35.6, 0, 61); scooter.yaw = 0.06; scooter.group.rotation.y = 0.06;
     const van = vehicles[1];

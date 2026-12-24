@@ -2,6 +2,23 @@
 import * as THREE from 'three';
 import { plain, seeded, pick, range, woodTexture, material, fabricTexture } from './textures.js';
 
+let contactTex = null;
+function contactShadow(rx, rz, opacity = 0.34) {
+  if (!contactTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    g.addColorStop(0, 'rgba(12,14,18,0.85)');
+    g.addColorStop(0.62, 'rgba(12,14,18,0.42)');
+    g.addColorStop(1, 'rgba(12,14,18,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    contactTex = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2),
+    new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.renderOrder = 2;
+  return m;
+}
 const SKIN = [0xf2c49b, 0xd9a066, 0xa86a42, 0x7a4a2e, 0xe8b088, 0xc98a5e];
 const TROUSERS = [0x26334a, 0x4a3a30, 0x2e4a44, 0x5c5148, 0x3a2e4a, 0x6b4a2e];
 
@@ -19,7 +36,8 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   const rng = seeded(seed * 911 + 17);
   const skin = pick(rng, SKIN);
   const trousers = hero ? 0x26334a : pick(rng, TROUSERS);
-  const scale = hero ? 1 : range(rng, 0.93, 1.07);
+  const scale = hero ? 1 : range(rng, 0.92, 1.08);
+  const build = hero ? 1 : range(rng, 0.86, 1.22); // slim to broad
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
   const skinMat = material(fabricTexture(skin, seed + 40), { roughness: 0.58, bumpScale: 0.05 });
@@ -29,12 +47,12 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
 
   // pelvis + tapered torso (lathe profile, not a capsule blob)
   const hips = new THREE.Mesh(new THREE.SphereGeometry(0.185, 18, 12), trouserMat);
-  hips.scale.set(1.08, 0.78, 0.82); hips.position.y = 0.98; body.add(hips);
+  hips.scale.set(1.08 * build, 0.78, 0.82); hips.position.y = 0.98; body.add(hips);
   const profile = [];
   for (const [r, y] of [[0.155, 0], [0.185, 0.12], [0.175, 0.3], [0.205, 0.48], [0.19, 0.62], [0.12, 0.72], [0.055, 0.76]])
     profile.push(new THREE.Vector2(r, y));
   const torso = new THREE.Mesh(new THREE.LatheGeometry(profile, 22), jacketMat);
-  torso.scale.set(1.22, 1, 0.78); torso.position.y = 0.94; torso.castShadow = true; body.add(torso);
+  torso.scale.set(1.22 * build, 1, 0.78 * (0.9 + build * 0.14)); torso.position.y = 0.94; torso.castShadow = true; body.add(torso);
   // shoulders, chest pockets, zipper, collar, hem
   for (const sx of [-1, 1]) {
     const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), jacketMat);
@@ -224,8 +242,9 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
     const strap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 6, 16), plain(0x3a3128, 0.9));
     strap.position.set(0, 1.42, -0.06); strap.rotation.y = 0.4; body.add(strap);
   }
+  root.add(contactShadow(0.42, 0.34, 0.4));
   root.scale.setScalar(scale);
-  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.traverse((o) => { if (o.isMesh && o.material !== contactTex) o.castShadow = true; });
   return { root, body, headG, armL, armR, foreL, foreR, legL, legR, shinL, shinR, phase: rng() * 6.28 };
 }
 
@@ -348,6 +367,7 @@ export function makeScooter(colour = 0x2aa8a0, accent = 0xff7043) {
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.02), plain(0xf6f2e8, 0.6));
   plate.position.set(0, 0.62, -1.02); g.add(plate);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.add(contactShadow(0.55, 1.25, 0.36));
   return { group: g, wheels: [wF, wR], kind: 'scooter', maxSpeed: 17, accel: 11, turn: 1.9 };
 }
 
@@ -409,12 +429,28 @@ export function makeVan(colour = 0xd9a64f) {
     material(woodTexture(9, '#a87c50'), { roughness: 0.9 }));
   crate.position.set(-0.35, 2.72, -1.1); crate.rotation.y = 0.2; g.add(crate);
   const wheels = [];
-  for (const [x, z] of [[-0.88, 1.72], [0.88, 1.72], [-0.88, -1.35], [0.88, -1.35]]) {
-    const w = wheel(0.42, 0.26); w.position.set(x, 0.42, z); g.add(w); wheels.push(w);
+  for (const [x, z] of [[-0.9, 1.72], [0.9, 1.72], [-0.9, -1.35], [0.9, -1.35]]) {
+    const w = wheel(0.48, 0.3); w.position.set(x, 0.48, z); g.add(w); wheels.push(w);
     const arch = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 8, 18, Math.PI), plain(0x3a342c, 0.8));
     arch.position.set(x * 1.02, 0.46, z); arch.rotation.y = Math.PI / 2; g.add(arch);
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  // cargo side windows + rear doors with handles and hinges
+  for (const sx of [-1, 1]) {
+    const cw = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 1.7), glass);
+    cw.position.set(sx * 0.96, 1.62, -0.55); g.add(cw);
+    const cwFrame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.72, 1.82), plain(0x2c2f34, 0.6));
+    cwFrame.position.set(sx * 0.945, 1.62, -0.55); g.add(cwFrame);
+  }
+  for (const sx of [-1, 1]) {
+    const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.55, 0.05), paint);
+    rearDoor.position.set(sx * 0.45, 1.3, -2.02); g.add(rearDoor);
+    const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.06), glass);
+    rearWin.position.set(sx * 0.45, 1.72, -2.03); g.add(rearWin);
+    const rearHandle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.05), plain(0x2c2f34, 0.4, 0.7));
+    rearHandle.position.set(sx * 0.14, 1.12, -2.06); g.add(rearHandle);
+  }
+  g.add(contactShadow(1.25, 2.6, 0.38));
   return { group: g, wheels, kind: 'van', maxSpeed: 13, accel: 7, turn: 1.15 };
 }
 

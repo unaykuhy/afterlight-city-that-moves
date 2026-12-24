@@ -153,6 +153,28 @@ function makeBuilding(district, seed, colliders) {
       g.add(box(1.3 - i * 0.3, 0.045, 0.045, plain(0x555c64, 0.4, 0.8), ax, roofY + 2.5 + i * 0.45, az));
   }
 
+  // window depth on the front facade: stepped frames, sills, reflective glass
+  {
+    const frameMat2 = plain(0xf0e4c8, 0.8);
+    const glassMat2 = new THREE.MeshPhysicalMaterial({
+      color: 0x9fc8dc, roughness: 0.08, metalness: 0.15, clearcoat: 1,
+      emissive: 0xcc7a20, emissiveIntensity: district.id === 'bazaar' ? 0.34 : 0.16,
+    });
+    for (let f = 1; f < floors; f++) {
+      for (let c = 0; c < cols; c++) {
+        const wx = -w / 2 + (c + 0.5) * (w / cols);
+        const wy = f * floorH + floorH * 0.52;
+        g.add(box(w / cols * 0.52, floorH * 0.56, 0.1, frameMat2, wx, wy, d / 2 + 0.03));
+        g.add(box(w / cols * 0.42, floorH * 0.46, 0.12, glassMat2, wx, wy, d / 2 + 0.05));
+        g.add(box(w / cols * 0.6, 0.09, 0.22, frameMat2, wx, wy - floorH * 0.32, d / 2 + 0.09));
+      }
+    }
+    // bevel strips on vertical corners so edges catch light
+    for (const sx of [-1, 1]) {
+      const bevel = box(0.14, h, 0.14, trim, sx * w / 2, h / 2, d / 2);
+      bevel.rotation.y = Math.PI / 4; g.add(bevel);
+    }
+  }
   // shopfront: door, steps, sign, awning
   const name = SHOP_NAMES[nameIndex++ % SHOP_NAMES.length];
   const door = box(1.5, 2.7, 0.16, material(woodTexture(seed, '#5c4230'), { roughness: 0.85 }),
@@ -617,7 +639,7 @@ export function buildWorld(scene) {
         w > d ? z + sgn * (d / 2 - 0.55) : z);
       scene.add(edge);
     }
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf3e2ae });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xe9dcba, transparent: true, opacity: 0.78 });
     const alongX = w > d;
     const len = alongX ? w : d;
     for (let t = -len / 2 + 4; t < len / 2 - 3; t += 7) {
@@ -630,7 +652,19 @@ export function buildWorld(scene) {
   for (const rx of ROAD_X) road(rx, -12, 13, 392);
   for (const rz of ROAD_Z) road(2, rz, 420, 13);
   road(0, 182, 190, 12);
-  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xf6efdc });
+  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xefe6ce, transparent: true, opacity: 0.82 });
+  // drain grates along Lantern Row curbs
+  const grateMat = plain(0x2c3036, 0.6, 0.6);
+  for (let z = -30; z <= 80; z += 11) {
+    for (const gx of [-34.9, -21.1]) {
+      const grate = box(0.7, 0.05, 1.1, grateMat, gx, 0.12, z);
+      grate.castShadow = false; scene.add(grate);
+      for (let i = 0; i < 5; i++) {
+        const slot = box(0.55, 0.055, 0.09, plain(0x14161a, 0.8), gx, 0.125, z - 0.4 + i * 0.2);
+        slot.castShadow = false; scene.add(slot);
+      }
+    }
+  }
   for (const rx of ROAD_X) for (const rz of ROAD_Z) {
     for (let i = -2; i <= 2; i++) {
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 3.4), zebraMat);
