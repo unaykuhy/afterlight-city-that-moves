@@ -4,3 +4,4 @@ painted_plaster_wall, wood_planks. Downloaded 2026-12-24 via api.polyhaven.com,
 MD5 verified against official files API, resized to 512px.
 Models: Poly Haven CC0 street_lamp_01, painted_wooden_bench, wooden_crate_01.
 MD5 verified, decimated in Blender, diffuse resized 256px.
+leafy_grass.jpg: ambientCG Grass004, CC0 1.0, ambientcg.com
