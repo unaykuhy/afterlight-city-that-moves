@@ -90,6 +90,7 @@ const clouds = [];
   }
 }
 
+let lastDt = 0.016;
 const world = buildWorld(scene);
 scene.traverse((o) => {
   if (o.isMesh && o.castShadow) {
@@ -1319,7 +1320,7 @@ refreshMenu();
 applyStateToWorld();
 if (SHOT) stageShot(SHOT);
 
-let last = performance.now(), saveTimer = 0, hudTimer = 0, elapsed = 0, cullTimer = 0, lastDt = 0.016;
+let last = performance.now(), saveTimer = 0, hudTimer = 0, elapsed = 0, cullTimer = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000)); lastDt = dt || lastDt;
