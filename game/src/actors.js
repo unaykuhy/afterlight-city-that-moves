@@ -32,6 +32,32 @@ function limb(r, len, colour, seed = 1) {
   return g;
 }
 
+// Lofted organic mesh: elliptical rings with varying width/depth/centre.
+// This is the tool that replaces capsule/cylinder limbs: muscle bulges,
+// waist taper, calf swell, shoulder slope all come from the ring profile.
+export function loft(rings, segments = 20) {
+  const pos = [], uv = [], idx = [];
+  rings.forEach((r, ri) => {
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      pos.push((r.cx || 0) + Math.cos(a) * r.rx, r.y, (r.cz || 0) + Math.sin(a) * r.rz);
+      uv.push(i / segments, ri / (rings.length - 1));
+    }
+  });
+  for (let ri = 0; ri < rings.length - 1; ri++) {
+    for (let i = 0; i < segments; i++) {
+      const a = ri * (segments + 1) + i, b = a + segments + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) {
   const rng = seeded(seed * 911 + 17);
   const skin = pick(rng, SKIN);
@@ -48,11 +74,19 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   // pelvis + tapered torso (lathe profile, not a capsule blob)
   const hips = new THREE.Mesh(new THREE.SphereGeometry(0.185, 18, 12), trouserMat);
   hips.scale.set(1.08 * build, 0.78, 0.82); hips.position.y = 0.98; body.add(hips);
-  const profile = [];
-  for (const [r, y] of [[0.155, 0], [0.185, 0.12], [0.175, 0.3], [0.205, 0.48], [0.19, 0.62], [0.12, 0.72], [0.055, 0.76]])
-    profile.push(new THREE.Vector2(r, y));
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(profile, 22), jacketMat);
-  torso.scale.set(1.22 * build, 1, 0.78 * (0.9 + build * 0.14)); torso.position.y = 0.94; torso.castShadow = true; body.add(torso);
+  const bw = build, bd = 0.9 + build * 0.14;
+  const torso = new THREE.Mesh(loft([
+    { y: 0.0, rx: 0.001, rz: 0.001 },
+    { y: 0.02, rx: 0.185 * bw, rz: 0.128 * bd },
+    { y: 0.14, rx: 0.2 * bw, rz: 0.138 * bd },
+    { y: 0.3, rx: 0.178 * bw, rz: 0.124 * bd, cz: 0.006 },
+    { y: 0.46, rx: 0.215 * bw, rz: 0.148 * bd, cz: 0.012 },
+    { y: 0.58, rx: 0.225 * bw, rz: 0.14 * bd },
+    { y: 0.66, rx: 0.2 * bw, rz: 0.12 * bd },
+    { y: 0.72, rx: 0.13 * bw, rz: 0.095 * bd },
+    { y: 0.76, rx: 0.062, rz: 0.058 },
+  ], 24), jacketMat);
+  torso.position.y = 0.94; torso.castShadow = true; body.add(torso);
   // shoulders, chest pockets, zipper, collar, hem
   for (const sx of [-1, 1]) {
     const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), jacketMat);
@@ -158,11 +192,22 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   // arms: upper arm + forearm with elbow, hand with fingers
   function makeArm(sx) {
     const arm = new THREE.Group(); arm.position.set(sx * 0.27, 1.56, 0);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.2, 5, 12), jacketMat);
-    upper.position.y = -0.14; upper.castShadow = true; arm.add(upper);
+    const upper = new THREE.Mesh(loft([
+      { y: 0.03, rx: 0.001, rz: 0.001 },
+      { y: 0.0, rx: 0.068, rz: 0.064 },
+      { y: -0.1, rx: 0.062, rz: 0.058, cz: 0.006 },
+      { y: -0.2, rx: 0.052, rz: 0.05 },
+      { y: -0.29, rx: 0.044, rz: 0.044 },
+    ], 16), jacketMat);
+    upper.castShadow = true; arm.add(upper);
     const fore = new THREE.Group(); fore.position.y = -0.3; arm.add(fore);
-    const foreMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.18, 5, 12), jacketMat);
-    foreMesh.position.y = -0.12; foreMesh.castShadow = true; fore.add(foreMesh);
+    const foreMesh = new THREE.Mesh(loft([
+      { y: 0.01, rx: 0.046, rz: 0.046 },
+      { y: -0.07, rx: 0.052, rz: 0.05, cz: -0.004 },
+      { y: -0.16, rx: 0.042, rz: 0.04 },
+      { y: -0.24, rx: 0.034, rz: 0.033 },
+    ], 16), jacketMat);
+    foreMesh.castShadow = true; fore.add(foreMesh);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.06, 12), jacketMat);
     cuff.position.y = -0.24; fore.add(cuff);
     const hand = new THREE.Group(); hand.position.y = -0.3; fore.add(hand);
@@ -186,11 +231,23 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   const shoeColour = hero ? 0xf2c14e : pick(rng, [0xf2c14e, 0xe8e4da, 0xb95a35, 0x35485b, 0x7a4a2e]);
   function makeLeg(sx) {
     const leg = new THREE.Group(); leg.position.set(sx * 0.105, 0.96, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.28, 5, 13), trouserMat);
-    thigh.position.y = -0.2; thigh.castShadow = true; leg.add(thigh);
+    const thigh = new THREE.Mesh(loft([
+      { y: 0.04, rx: 0.001, rz: 0.001 },
+      { y: 0.0, rx: 0.092, rz: 0.098 },
+      { y: -0.16, rx: 0.084, rz: 0.09, cz: 0.008 },
+      { y: -0.32, rx: 0.068, rz: 0.072 },
+      { y: -0.43, rx: 0.056, rz: 0.06 },
+    ], 18), trouserMat);
+    thigh.castShadow = true; leg.add(thigh);
     const shin = new THREE.Group(); shin.position.y = -0.44; leg.add(shin);
-    const shinMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.28, 5, 12), trouserMat);
-    shinMesh.position.y = -0.2; shinMesh.castShadow = true; shin.add(shinMesh);
+    const shinMesh = new THREE.Mesh(loft([
+      { y: 0.01, rx: 0.058, rz: 0.062 },
+      { y: -0.1, rx: 0.066, rz: 0.072, cz: -0.012 },
+      { y: -0.24, rx: 0.05, rz: 0.054, cz: -0.006 },
+      { y: -0.38, rx: 0.04, rz: 0.042 },
+      { y: -0.45, rx: 0.036, rz: 0.038 },
+    ], 18), trouserMat);
+    shinMesh.castShadow = true; shin.add(shinMesh);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.07, 12), trouserMat);
     cuff.position.y = -0.4; shin.add(cuff);
     const shoeMat = material(fabricTexture(shoeColour, seed + 8), { roughness: 0.72 });
@@ -210,8 +267,15 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
 
   if (hero) {
     const packMat = material(fabricTexture(0x187d78, seed + 11), { roughness: 0.82 });
-    const pack = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), packMat);
-    pack.scale.set(1.02, 1.38, 0.6); pack.position.set(0, 1.32, -0.235); pack.castShadow = true; body.add(pack);
+    const pack = new THREE.Mesh(loft([
+      { y: -0.3, rx: 0.001, rz: 0.001 },
+      { y: -0.26, rx: 0.17, rz: 0.1 },
+      { y: -0.08, rx: 0.205, rz: 0.125 },
+      { y: 0.12, rx: 0.2, rz: 0.12 },
+      { y: 0.26, rx: 0.16, rz: 0.095 },
+      { y: 0.32, rx: 0.001, rz: 0.001 },
+    ], 20), packMat);
+    pack.position.set(0, 1.32, -0.235); pack.castShadow = true; body.add(pack);
     const flap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.045), packMat);
     flap.position.set(0, 1.5, -0.345); body.add(flap);
     const pocketF = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.05), packMat);
@@ -242,6 +306,19 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
     const strap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 6, 16), plain(0x3a3128, 0.9));
     strap.position.set(0, 1.42, -0.06); strap.rotation.y = 0.4; body.add(strap);
   }
+  // natural stance so nobody stands like a robot at attention
+  const stance = rng();
+  legL.rotation.x = -0.06 - stance * 0.05;
+  legR.rotation.x = 0.05 + stance * 0.04;
+  shinL.rotation.x = 0.08; shinR.rotation.x = 0.04;
+  legL.rotation.z = 0.035; legR.rotation.z = -0.05;
+  foreL.rotation.x = -0.32 - stance * 0.18;
+  foreR.rotation.x = -0.18 - (1 - stance) * 0.22;
+  armL.rotation.x = 0.06; armR.rotation.x = -0.05;
+  body.rotation.z = (stance - 0.5) * 0.045;
+  body.position.x = (stance - 0.5) * 0.03;
+  headG.rotation.y = (rng() - 0.5) * 0.5;
+  headG.rotation.z = (rng() - 0.5) * 0.07;
   root.add(contactShadow(0.42, 0.34, 0.4));
   root.scale.setScalar(scale);
   root.traverse((o) => { if (o.isMesh && o.material !== contactTex) o.castShadow = true; });
