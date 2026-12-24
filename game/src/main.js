@@ -34,7 +34,7 @@ const skyMat = new THREE.ShaderMaterial({
   vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `varying vec3 vP; uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom;
     void main(){ float h = normalize(vP).y;
-      vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.55)) : mix(horizon, bottom, pow(-h, 0.6));
+      vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.32)) : mix(horizon, bottom, pow(-h, 0.6));
       gl_FragColor = vec4(c, 1.0); }`,
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1100, 28, 18), skyMat));
@@ -46,6 +46,8 @@ sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
 sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
 sun.shadow.camera.far = 520;
 sun.shadow.bias = -0.0004;
+sun.shadow.intensity = 0.34;
+sun.shadow.radius = 5;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xbfe0f2, 0x5c6a4a, 0.95);
 scene.add(hemi);
@@ -55,7 +57,7 @@ const clouds = [];
 {
   const rng = seeded(4242);
   const cloudMat = new THREE.MeshBasicMaterial({
-    color: 0xfff6e8, transparent: true, opacity: 0.34, fog: false,
+    color: 0xfff6e8, transparent: true, opacity: 0.13, fog: false,
   });
   for (let i = 0; i < 26; i++) {
     const cloud = new THREE.Group();
@@ -506,7 +508,7 @@ function lightBeacon() {
   S.beaconLit = true;
   for (const id of Object.keys(S.generators)) setGenerator(id, true);
   world.lighthouse.lampMat.emissiveIntensity = 3.2;
-  world.lighthouse.beamMat.opacity = 0.07;
+  world.lighthouse.beamMat.opacity = 0.045;
   sfx.beacon();
   save(); refreshObjective();
   if (!S.endingSeen && !SHOT) {
@@ -522,7 +524,7 @@ function lightBeacon() {
 function applyStateToWorld() {
   for (const id of Object.keys(S.generators)) setGenerator(id, !!S.generators[id]);
   world.lighthouse.lampMat.emissiveIntensity = S.beaconLit ? 3.2 : 0.25;
-  world.lighthouse.beamMat.opacity = S.beaconLit ? 0.07 : 0;
+  world.lighthouse.beamMat.opacity = S.beaconLit ? 0.045 : 0;
   for (const c of collectibles) {
     c.taken = S.collectibles.includes(c.id);
     c.mesh.visible = !c.taken;
@@ -1043,8 +1045,8 @@ function updateSky(dt) {
   sun.color.setHSL(0.09 + daylight * 0.035, 0.75 - daylight * 0.32, 0.62);
   hemi.intensity = 0.42 + daylight * 0.85;
   skyMat.uniforms.top.value.setHSL(0.58, 0.62, 0.1 + daylight * 0.34);
-  skyMat.uniforms.horizon.value.setHSL(0.07 + daylight * 0.04, 0.82 - daylight * 0.3,
-    0.24 + daylight * 0.34 + sunset * 0.1);
+  skyMat.uniforms.horizon.value.setHSL(0.07 + daylight * 0.46, 0.82 - daylight * 0.42,
+    0.24 + daylight * 0.38 + sunset * 0.1);
   scene.fog.color.copy(skyMat.uniforms.horizon.value).lerp(new THREE.Color(0xa8c6c5), 0.45);
   scene.fog.density = weather === 'RAIN' ? 0.0025 : 0.00135 + (1 - daylight) * 0.0006;
   const hh = Math.floor(t), mm = Math.floor((t - hh) * 60);
@@ -1137,50 +1139,50 @@ function stageShot(n) {
   };
   if (n === '1') {
     // Hero: Lantern Row, canal and boat midground, lighthouse background.
-    S.stage = 1; S.sub = 1; S.time = 16.9; weather = 'CLEAR';
-    player.pos.set(-32, 0, 52); player.yaw = 0.2;
-    camYaw = 0.2; camPitch = 0.15; camDist = 12;
+    S.stage = 1; S.sub = 1; S.time = 11.6; weather = 'CLEAR';
+    player.pos.set(-33, 0, 52); player.yaw = 0.55;
+    camYaw = 0.1; camPitch = 0.19; camDist = 11;
     const scooter = vehicles[0];
-    scooter.pos.set(-27.5, 0, 56.5); scooter.yaw = 0.4; scooter.group.rotation.y = 0.4;
+    scooter.pos.set(-35.6, 0, 61); scooter.yaw = 0.06; scooter.group.rotation.y = 0.06;
     const van = vehicles[1];
-    van.pos.set(-24, 0, 76); van.yaw = Math.PI; van.group.rotation.y = Math.PI;
+    van.pos.set(-22.5, 0, 74); van.yaw = Math.PI; van.group.rotation.y = Math.PI;
     const boat = vehicles[2];
     boat.pos.set(-52, 0.1, WORLD.canalZ); boat.yaw = Math.PI / 2; boat.group.rotation.y = Math.PI / 2;
-    placeNpc('MIRA', -35, 50, 2.4, 'work');
-    placeNpc('JAX', -19, 54, -2.2, 'repair');
-    placeNpc('NERI', -38, 60, 0.6, 'photo');
-    placeNpc('LUNE', -21, 58, -0.8, 'music');
-    placeNpc('ODO', -36, 66, 1.8, 'cook');
+    placeNpc('MIRA', -35.6, 58, 1.7, 'work');
+    placeNpc('JAX', -20.4, 56, -1.8, 'repair');
+    placeNpc('NERI', -35.8, 63, 0.9, 'photo');
+    placeNpc('LUNE', -20.6, 61, -2.4, 'music');
+    placeNpc('ODO', -35.6, 68, 1.9, 'cook');
   } else if (n === '2') {
-    S.stage = 1; S.sub = 2; S.time = 18.15; weather = 'CLEAR';
+    S.stage = 1; S.sub = 2; S.time = 17.1; weather = 'CLEAR';
     S.side.lanterns = { active: true, count: 2, done: false };
-    player.pos.set(-30, 0, 58); player.yaw = 0.35;
-    camYaw = 0.35; camPitch = 0.24; camDist = 8.5;
-    placeNpc('TILLY', -35, 52, 1.2, 'wave');
-    placeNpc('MIRA', -24, 50, -1.4, 'work');
-    placeNpc('DANTE', -36, 64, 2.6, 'idle');
-    placeNpc('SABLE', -22, 66, -2.8, 'carry');
+    player.pos.set(-24, 0, 58); player.yaw = -0.9;
+    camYaw = -1.15; camPitch = 0.16; camDist = 8;
+    placeNpc('TILLY', -35.4, 62, 1.5, 'wave');
+    placeNpc('MIRA', -35.2, 68, 1.2, 'work');
+    placeNpc('DANTE', -31, 66, 2.6, 'carry');
+    placeNpc('SABLE', -20.4, 64, -2.5, 'idle');
   } else if (n === '3') {
     S.stage = 3; S.sub = 0; S.time = 10.4; weather = 'CLEAR';
     setGenerator('bazaar', true); setGenerator('iron', true);
-    player.pos.set(-138, 0, -108); player.yaw = -2.55;
-    camYaw = -2.55; camPitch = 0.3; camDist = 11;
-    placeNpc('FEN', -150, -120, 0.8, 'work');
-    placeNpc('WREN', -144, -124, -2.4, 'photo');
-    placeNpc('LILY', -156, -112, 1.9, 'wave');
+    player.pos.set(-140, 0, -104); player.yaw = -1.9;
+    camYaw = -2.35; camPitch = 0.22; camDist = 9;
+    placeNpc('FEN', -148, -114, 0.8, 'work');
+    placeNpc('WREN', -146, -118, -2.4, 'photo');
+    placeNpc('LILY', -152, -110, 1.9, 'wave');
   } else if (n === '4') {
-    S.stage = 4; S.time = 18.1; weather = 'CLEAR';
+    S.stage = 4; S.time = 17.3; weather = 'CLEAR';
     S.collectibles = collectibles.slice(0, 41).map((c) => c.id);
-    player.pos.set(26, 0, 140); player.yaw = -0.42;
-    camYaw = -0.42; camPitch = -0.04; camDist = 18;
-    placeNpc('KEEPER ANSEL', 18, 150, 2.8, 'wave');
-    placeNpc('PIA', 32, 152, -2.6, 'work');
-    placeNpc('NOOR', 20, 134, 1.4, 'photo');
+    player.pos.set(-72, 0, 122); player.yaw = 0.72;
+    camYaw = 0.7; camPitch = 0.02; camDist = 11;
+    placeNpc('KEEPER ANSEL', -42, 148, -2.8, 'wave');
+    placeNpc('PIA', -48, 150, 2.6, 'work');
+    placeNpc('NOOR', -45, 142, -1.4, 'photo');
     // beacon lit for the payoff frame, ending overlay suppressed in shot mode
     S.beaconLit = true;
     for (const id of Object.keys(S.generators)) setGenerator(id, true);
     world.lighthouse.lampMat.emissiveIntensity = 3.2;
-    world.lighthouse.beamMat.opacity = 0.07;
+    world.lighthouse.beamMat.opacity = 0.045;
   }
   const staged = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, camYaw, camPitch, camDist };
   applyStateToWorld();

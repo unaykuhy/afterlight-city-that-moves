@@ -71,8 +71,9 @@ function prism(w, h, d, mat) {
 let nameIndex = 0;
 function makeBuilding(district, seed, colliders) {
   const rng = seeded(seed);
-  const floors = 2 + Math.floor(rng() * 4);
-  const w = range(rng, 10, 17), d = range(rng, 9, 15);
+  const floors = district.id === 'verdant' ? 1 + Math.floor(rng() * 2) : 2 + Math.floor(rng() * 4);
+  const w = district.id === 'verdant' ? range(rng, 7, 11) : range(rng, 10, 17);
+  const d = district.id === 'verdant' ? range(rng, 6.5, 10) : range(rng, 9, 15);
   const floorH = range(rng, 3.1, 3.7), h = floors * floorH;
   const colour = pick(rng, district.palette);
   const cols = Math.max(3, Math.round(w / 2.3));
@@ -157,6 +158,23 @@ function makeBuilding(district, seed, colliders) {
   const door = box(1.5, 2.7, 0.16, material(woodTexture(seed, '#5c4230'), { roughness: 0.85 }),
     range(rng, -w / 4, w / 4), 1.35, d / 2 + 0.06);
   g.add(door);
+  const frameMat = plain(0x3a3128, 0.6, 0.3);
+  g.add(box(1.9, 0.22, 0.24, frameMat, door.position.x, 2.82, d / 2 + 0.08));
+  for (const sx of [-1, 1])
+    g.add(box(0.2, 2.9, 0.24, frameMat, door.position.x + sx * 0.86, 1.45, d / 2 + 0.08));
+  // glazed shopfront windows either side of the door, goods glowing inside
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xffd9a0, emissive: 0xcc7a20, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.3,
+  });
+  for (const sx of [-1, 1]) {
+    const gx = sx * w * 0.3;
+    if (Math.abs(gx - door.position.x) < 2.4) continue;
+    g.add(box(2.7, 2.1, 0.14, frameMat, gx, 1.45, d / 2 + 0.05));
+    g.add(box(2.4, 1.8, 0.16, glassMat, gx, 1.45, d / 2 + 0.07));
+    g.add(box(0.09, 1.8, 0.18, frameMat, gx, 1.45, d / 2 + 0.09));
+    g.add(box(2.4, 0.09, 0.18, frameMat, gx, 1.45, d / 2 + 0.09));
+    g.add(box(2.9, 0.16, 0.5, plain(0x8a8272, 0.95), gx, 0.32, d / 2 + 0.28));
+  }
   g.add(box(2.1, 0.22, 0.9, plain(0x8a8272, 0.95), door.position.x, 0.11, d / 2 + 0.5));
   const sign = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.86, 9.5), 1.15, 0.18),
     material(signTexture(name, district.sign, seed), {
@@ -164,6 +182,10 @@ function makeBuilding(district, seed, colliders) {
       emissive: district.sign === 'neon' ? 0x664466 : 0x221a10, emissiveIntensity: 0.7,
     }));
   sign.position.set(0, 3.55, d / 2 + 0.22); sign.castShadow = true; g.add(sign);
+  for (const sx of [-1, 1])
+    g.add(cyl(0.035, 0.035, 0.5, plain(0x33383f, 0.45, 0.75),
+      sx * Math.min(w * 0.36, 4), 3.55, d / 2 + 0.02, 6)).children;
+  for (const child of g.children.slice(-2)) child.rotation.x = Math.PI / 2;
   if (rng() < 0.78) {
     const awn = box(w * range(rng, 0.55, 0.9), 0.1, 2.1,
       material(awningTexture(pick(rng, district.palette), seed), { roughness: 0.92, side: THREE.DoubleSide }),
@@ -282,7 +304,7 @@ function makeTree(kind, seed) {
       pivot.add(leaf); leaf.castShadow = true; g.add(pivot);
     }
   } else if (kind === 'shrub' || kind === 'weed' || kind === 'grass') {
-    const colour = kind === 'shrub' ? pick(rng, [0x34865a, 0xef62b4, 0xd9683d, 0x7a4a9e]) : 0x4d8a44;
+    const colour = kind === 'shrub' ? pick(rng, [0x34865a, 0x2e7a46, 0x3f8a4d]) : 0x4d8a44;
     const leafMat = material(leafTexture(colour, seed), { roughness: 1 });
     for (let i = 0; i < 5; i++) {
       const blob = new THREE.Mesh(new THREE.SphereGeometry(range(rng, 0.5, 0.95), 11, 9), leafMat);
@@ -294,8 +316,17 @@ function makeTree(kind, seed) {
   } else { // trimmed civic tree
     g.add(cyl(0.16, 0.26, 2.9, bark, 0, 1.45, 0, 10));
     const leafMat = material(leafTexture(0x3f7a3e, seed), { roughness: 1 });
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(range(rng, 1.5, 2), 16, 13), leafMat);
-    crown.scale.y = 1.18; crown.position.y = 4.1; crown.castShadow = true; g.add(crown);
+    for (let i = 0; i < 6; i++) {
+      const branch = cyl(0.05, 0.09, 1.7, bark, Math.cos(i * 1.05) * 0.55, 3.35, Math.sin(i * 1.05) * 0.55, 7);
+      branch.rotation.set(Math.sin(i * 1.05) * 0.7, 0, Math.cos(i * 1.05) * -0.7); g.add(branch);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(range(rng, 0.95, 1.45), 14, 11), leafMat);
+      crown.scale.y = 0.86;
+      crown.position.set(Math.cos(i * 1.05) * range(rng, 0.7, 1.25), range(rng, 3.9, 4.9),
+        Math.sin(i * 1.05) * range(rng, 0.7, 1.25));
+      crown.castShadow = true; g.add(crown);
+    }
+    const top = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 11), leafMat);
+    top.scale.y = 0.9; top.position.y = 5.15; top.castShadow = true; g.add(top);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 8, 22), plain(0x8a8272, 0.95));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
   }
@@ -561,9 +592,31 @@ export function buildWorld(scene) {
   function road(x, z, w, d, rot = 0) {
     const tex = roadTex.clone(); tex.needsUpdate = true;
     tex.repeat.set(Math.max(1, w / 16), Math.max(1, d / 16));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material(tex, { roughness: 0.62 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material(tex, { roughness: 0.94 }));
     m.rotation.x = -Math.PI / 2; m.rotation.z = rot;
     m.position.set(x, 0.09, z); m.receiveShadow = true; scene.add(m);
+    // raised paved sidewalks + curbs so streets read as streets, not slabs
+    const walkTex = groundTexture('stone', 55).clone(); walkTex.needsUpdate = true;
+    walkTex.repeat.set(Math.max(1, (w > d ? w : d) / 7), 1);
+    const walkMat = material(walkTex, { roughness: 0.95 });
+    const curbMat = plain(0x9a927c, 0.95);
+    for (const sgn of [-1, 1]) {
+      const sw = w > d ? w : 3.4, sd = w > d ? 3.4 : d;
+      const sx = w > d ? x : x + sgn * (w / 2 + 1.7);
+      const sz = w > d ? z + sgn * (d / 2 + 1.7) : z;
+      const walk = box(sw, 0.16, sd, walkMat, sx, 0.08, sz);
+      walk.castShadow = false; scene.add(walk);
+      const curb = box(w > d ? w : 0.32, 0.2, w > d ? 0.32 : d, curbMat,
+        w > d ? x : x + sgn * (w / 2 + 0.16), 0.1, w > d ? z + sgn * (d / 2 + 0.16) : z);
+      curb.castShadow = false; scene.add(curb);
+      const edge = new THREE.Mesh(
+        new THREE.PlaneGeometry(w > d ? w : 0.2, w > d ? 0.2 : d),
+        new THREE.MeshBasicMaterial({ color: 0xe8dcc0 }));
+      edge.rotation.x = -Math.PI / 2;
+      edge.position.set(w > d ? x : x + sgn * (w / 2 - 0.55), 0.115,
+        w > d ? z + sgn * (d / 2 - 0.55) : z);
+      scene.add(edge);
+    }
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xf3e2ae });
     const alongX = w > d;
     const len = alongX ? w : d;
@@ -577,6 +630,15 @@ export function buildWorld(scene) {
   for (const rx of ROAD_X) road(rx, -12, 13, 392);
   for (const rz of ROAD_Z) road(2, rz, 420, 13);
   road(0, 182, 190, 12);
+  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xf6efdc });
+  for (const rx of ROAD_X) for (const rz of ROAD_Z) {
+    for (let i = -2; i <= 2; i++) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 3.4), zebraMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(rx + i * 2.1, 0.118, rz + 9.2); scene.add(stripe);
+      const stripe2 = stripe.clone(); stripe2.position.z = rz - 9.2; scene.add(stripe2);
+    }
+  }
   // plaza
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(27, 36),
     material(groundTexture('plaza', 27), { roughness: 0.9 }));
@@ -637,8 +699,8 @@ export function buildWorld(scene) {
   const bazaar = DISTRICTS[1];
   let seed = 1000;
   for (let i = 0; i < 7; i++) {
-    placeBuilding(scene, bazaar, -47, -38 + i * 19, Math.PI / 2, seed += 37, colliders);
-    placeBuilding(scene, bazaar, -9, -29 + i * 19, -Math.PI / 2, seed += 41, colliders);
+    placeBuilding(scene, bazaar, -45, -38 + i * 19, Math.PI / 2, seed += 37, colliders);
+    placeBuilding(scene, bazaar, -11, -29 + i * 19, -Math.PI / 2, seed += 41, colliders);
   }
   const landmarkSpots = [[0, 196, 26], [150, -118, 20], [-178, -78, 30], [188, 72, 16],
     [205, 128, 16], [-118, 138, 20], [-8, -38, 18], [196, 168, 16], [-28, -64, 30]];
@@ -758,6 +820,7 @@ export function buildWorld(scene) {
       const x = d.x + range(rng, -d.w / 2, d.w / 2);
       const z = d.z + range(rng, -d.d / 2, d.d / 2);
       if (onRoad(x, z, 8.5)) continue;
+      if (x > -42 && x < -14 && z > -24 && z < 84) continue;
       if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 2.4 && Math.abs(z - c.z) < c.hd + 2.4)) continue;
       const kind = d.id === 'verdant' ? pick(rng, ['mangrove', 'banana', 'palm', 'shrub'])
         : d.id === 'harbor' ? pick(rng, ['palm', 'palm', 'shrub'])
@@ -791,7 +854,7 @@ export function buildWorld(scene) {
     kioskSpots.push([x, z]);
   }
   // hero street kiosks
-  for (const [x, z] of [[-38, 52], [-18, 64], [-40, 8], [-16, -14]]) {
+  for (const [x, z] of [[-36.5, 66], [-19.5, 72], [-36.5, 6], [-19.5, -16]]) {
     const kiosk = makeKiosk(seed += 47);
     kiosk.position.set(x, 0, z); kiosk.userData.cull = true; kiosk.rotation.y = x < -28 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(kiosk); colliders.push({ x, z, hw: 2, hd: 1.4 });
@@ -811,9 +874,18 @@ export function buildWorld(scene) {
   // string lights across Lantern Row
   const bulbColours = [0xffd27a, 0xef8ab4, 0x9ff3e2, 0xffb547];
   for (let z = -34; z <= 78; z += 14) {
+    const wirePts = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12;
-      const x = -44 + t * 32;
+      wirePts.push(new THREE.Vector3(-40 + t * 24, 7.75 - Math.sin(t * Math.PI) * 1.5, z));
+    }
+    const wire = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 20, 0.025, 5),
+      plain(0x2c2620, 0.7));
+    scene.add(wire);
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const x = -40 + t * 24;
       const y = 7.6 - Math.sin(t * Math.PI) * 1.5;
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 7),
         new THREE.MeshStandardMaterial({
@@ -830,6 +902,7 @@ export function buildWorld(scene) {
     const x = d.x + range(rng, -d.w / 2, d.w / 2);
     const z = d.z + range(rng, -d.d / 2, d.d / 2);
     if (onRoad(x, z, 7.2)) continue;
+    if (x > -42 && x < -14 && z > -24 && z < 84) continue; // keep Lantern Row clear
     if (colliders.some((c) => Math.abs(x - c.x) < c.hw + 1.6 && Math.abs(z - c.z) < c.hd + 1.6)) continue;
     const kind = rng();
     let prop;
@@ -872,8 +945,8 @@ export function buildWorld(scene) {
   // distant skyline silhouettes + hills so the world never ends in void
   for (let i = 0; i < 42; i++) {
     const a = i / 42 * Math.PI * 2 + range(rng, -0.05, 0.05);
-    const r = range(rng, 400, 520);
-    const hgt = range(rng, 26, 95);
+    const r = range(rng, 680, 860);
+    const hgt = range(rng, 34, 82);
     const tower = box(range(rng, 22, 44), hgt, range(rng, 22, 44),
       material(wallTexture(pick(rng, [0x7a94a4, 0x8aa4ae, 0x6e8a9a, 0x9ab0b4]), 9, 5, 4000 + i, 0.55),
         { roughness: 1 }),
@@ -883,7 +956,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * Math.PI * 2 + 0.3;
     const hill = new THREE.Mesh(new THREE.ConeGeometry(range(rng, 90, 150), range(rng, 42, 78), 9),
-      plain(0x3e6b52, 1));
+      material(leafTexture(0x3e6b52, 900 + i), { roughness: 1 }));
     hill.position.set(Math.cos(a) * 620, 12, Math.sin(a) * 620);
     scene.add(hill);
   }

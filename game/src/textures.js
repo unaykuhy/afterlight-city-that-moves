@@ -61,18 +61,33 @@ function shade(n, f) {
 // Wall face with framed, lit windows baked in plus weathering. Geometry
 // (balconies, awnings, signs, pipes) is added on top in world.js.
 export function wallTexture(colour, floors, cols, seed, litRatio = 0.45) {
-  return canvasTex(`wall${colour}-${floors}-${cols}-${seed % 7}`, 384, 512, (ctx, w, h) => {
+  return canvasTex(`wall${colour}-${floors}-${cols}-${seed % 7}`, 512, 768, (ctx, w, h) => {
     const rng = seeded(seed);
     ctx.fillStyle = hex(colour); ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 26; i++) {
       ctx.fillStyle = shade(colour, range(rng, 0.86, 1.1));
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.34;
       ctx.beginPath();
       ctx.ellipse(rng() * w, rng() * h, 30 + rng() * 90, 20 + rng() * 60, rng() * 3, 0, 7);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    grain(ctx, w, h, rng, 2600, 0.13);
+    grain(ctx, w, h, rng, 9000, 0.22);
+    // brick / block courses showing through weathered plaster
+    ctx.strokeStyle = 'rgba(40,30,22,0.20)'; ctx.lineWidth = 2;
+    for (let y = 0; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    for (let y = 0, row = 0; y < h; y += 26, row++)
+      for (let x = (row % 2) * 42; x < w; x += 84) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 26); ctx.stroke();
+      }
+    for (let i = 0; i < 22; i++) { // exposed patches
+      ctx.fillStyle = shade(colour, range(rng, 0.68, 0.85));
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.ellipse(rng() * w, rng() * h, 14 + rng() * 46, 10 + rng() * 30, rng() * 3, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     const fh = h / floors, cw = w / cols;
     for (let f = 0; f < floors; f++) {
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -80,7 +95,7 @@ export function wallTexture(colour, floors, cols, seed, litRatio = 0.45) {
       for (let c = 0; c < cols; c++) {
         const wx = c * cw + cw * 0.24, wy = f * fh + fh * 0.18;
         const ww = cw * 0.44, wh = fh * 0.46;
-        ctx.fillStyle = shade(colour, 0.55);
+        ctx.fillStyle = '#f0e4c8';
         ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
         const lit = rng() < litRatio;
         const g = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
@@ -98,7 +113,7 @@ export function wallTexture(colour, floors, cols, seed, litRatio = 0.45) {
         ctx.fillRect(wx - 5, wy + wh + 4, ww + 10, 4);
       }
     }
-    stains(ctx, w, h, rng, 14, 'rgba(52,44,32,0.34)');
+    stains(ctx, w, h, rng, 26, 'rgba(52,44,32,0.5)');
     cracks(ctx, w, h, rng, 5);
     const grime = ctx.createLinearGradient(0, h * 0.82, 0, h);
     grime.addColorStop(0, 'rgba(30,34,26,0)'); grime.addColorStop(1, 'rgba(30,34,26,0.5)');
@@ -153,32 +168,42 @@ export function roofTexture(kind, seed) {
 export function groundTexture(kind, seed = 7) {
   return canvasTex(`ground-${kind}`, 384, 384, (ctx, w, h) => {
     const rng = seeded(seed + kind.length * 131);
-    const base = { asphalt: '#585d66', stone: '#8a8272', grass: '#3f6b3a',
-      sand: '#c2a878', mud: '#5c4a38', plaza: '#9a8a72' }[kind] || '#777';
+    const base = { asphalt: '#484e58', stone: '#8d8474', grass: '#47743c',
+      sand: '#c9ae7c', mud: '#65503c', plaza: '#a08e72' }[kind] || '#777';
     ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
     if (kind === 'stone' || kind === 'plaza') {
-      const s = 48;
+      const s = 32;
       for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
-        ctx.fillStyle = `rgba(${132 + rng() * 34},${122 + rng() * 28},${102 + rng() * 22},0.5)`;
+        ctx.fillStyle = `rgba(${128 + rng() * 30},${120 + rng() * 26},${104 + rng() * 22},0.6)`;
         ctx.beginPath(); ctx.roundRect(x + 3, y + 3, s - 6, s - 6, 9); ctx.fill();
       }
     }
     if (kind === 'grass') {
-      for (let i = 0; i < 2600; i++) {
+      for (let i = 0; i < 34; i++) { // dry / dirt patches
+        ctx.fillStyle = pick(rng, ['rgba(150,140,84,0.4)', 'rgba(96,78,48,0.42)', 'rgba(58,96,52,0.5)']);
+        ctx.beginPath();
+        ctx.ellipse(rng() * w, rng() * h, 22 + rng() * 70, 14 + rng() * 44, rng() * 3, 0, 7);
+        ctx.fill();
+      }
+      for (let i = 0; i < 5200; i++) {
         ctx.strokeStyle = `rgba(${34 + rng() * 44},${88 + rng() * 58},42,0.75)`;
         const x = rng() * w, y = rng() * h;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 6, y - 5 - rng() * 8); ctx.stroke();
       }
     }
     if (kind === 'asphalt') {
-      grain(ctx, w, h, rng, 4200, 0.2);
+      grain(ctx, w, h, rng, 5500, 0.16);
+      for (let i = 0; i < 260; i++) { // aggregate stones
+        ctx.fillStyle = `rgba(${125 + rng() * 45},${130 + rng() * 45},${135 + rng() * 45},0.28)`;
+        ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 3, 2 + rng() * 3);
+      }
       cracks(ctx, w, h, rng, 9);
-      for (let i = 0; i < 12; i++) {
-        ctx.fillStyle = 'rgba(18,18,22,0.4)';
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = 'rgba(18,18,22,0.13)';
         ctx.beginPath(); ctx.ellipse(rng() * w, rng() * h, 18 + rng() * 46, 8 + rng() * 20, rng() * 3, 0, 7); ctx.fill();
       }
     }
-    grain(ctx, w, h, rng, 1800, 0.12);
+    grain(ctx, w, h, rng, 4200, 0.18);
   });
 }
 
@@ -280,21 +305,45 @@ export function stripesTexture(a, b, seed = 1) {
 export function leafTexture(colour, seed) {
   return canvasTex(`leaf-${colour}-${seed % 5}`, 256, 256, (ctx, w, h) => {
     const rng = seeded(seed * 31);
-    ctx.fillStyle = shade(colour, 0.62); ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = shade(colour, 0.45); ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
       ctx.save();
       ctx.translate(rng() * w, rng() * h); ctx.rotate(rng() * 6.3);
-      ctx.fillStyle = shade(colour, range(rng, 0.75, 1.45));
+      ctx.fillStyle = shade(colour, range(rng, 0.7, 1.75));
       ctx.beginPath(); ctx.ellipse(0, 0, 5 + rng() * 10, 3 + rng() * 5, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
   });
 }
 
+export function fabricTexture(colour, seed = 1) {
+  return canvasTex(`fabric-${colour}-${seed % 4}`, 192, 192, (ctx, w, h) => {
+    const rng = seeded(seed * 131 + colour % 997);
+    ctx.fillStyle = hex(colour); ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = y % 6 ? 'rgba(0,0,0,0.13)' : 'rgba(255,255,255,0.10)';
+      ctx.fillRect(0, y, w, 1);
+    }
+    for (let x = 0; x < w; x += 3) {
+      ctx.fillStyle = x % 6 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.07)';
+      ctx.fillRect(x, 0, 1, h);
+    }
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = shade(colour, range(rng, 0.8, 1.16));
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.ellipse(rng() * w, rng() * h, 12 + rng() * 36, 8 + rng() * 24, rng() * 3, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    grain(ctx, w, h, rng, 1400, 0.14);
+  });
+}
+
 export function material(map, opts = {}) {
   return new THREE.MeshStandardMaterial({
     map, roughness: opts.roughness ?? 0.85, metalness: opts.metalness ?? 0,
-    bumpMap: opts.bump === false ? null : map, bumpScale: opts.bumpScale ?? 0.6,
+    bumpMap: opts.bump === false ? null : map, bumpScale: opts.bumpScale ?? 0.22,
     color: opts.color ?? 0xffffff, emissive: opts.emissive ?? 0x000000,
     emissiveIntensity: opts.emissiveIntensity ?? 1,
     transparent: !!opts.transparent, opacity: opts.opacity ?? 1,

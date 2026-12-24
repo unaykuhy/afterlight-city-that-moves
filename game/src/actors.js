@@ -1,13 +1,14 @@
 // People and vehicles: layered, articulated, every one dressed differently.
 import * as THREE from 'three';
-import { plain, seeded, pick, range, woodTexture, material } from './textures.js';
+import { plain, seeded, pick, range, woodTexture, material, fabricTexture } from './textures.js';
 
 const SKIN = [0xf2c49b, 0xd9a066, 0xa86a42, 0x7a4a2e, 0xe8b088, 0xc98a5e];
 const TROUSERS = [0x26334a, 0x4a3a30, 0x2e4a44, 0x5c5148, 0x3a2e4a, 0x6b4a2e];
 
-function limb(r, len, colour) {
+function limb(r, len, colour, seed = 1) {
   const g = new THREE.Group();
-  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), plain(colour, 0.88));
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10),
+    material(fabricTexture(colour, seed), { roughness: 0.9, bumpScale: 0.1 }));
   m.position.y = -len / 2 - r * 0.4;
   m.castShadow = true;
   g.add(m);
@@ -25,7 +26,8 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
   const hips = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), plain(trousers, 0.9));
   hips.scale.set(1.15, 0.72, 0.85); hips.position.y = 0.98; body.add(hips);
 
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.42, 6, 14), plain(jacket, 0.82));
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.42, 6, 14),
+    material(fabricTexture(jacket, seed), { roughness: 0.88, bumpScale: 0.12 }));
   torso.scale.set(1.18, 1, 0.82); torso.position.y = 1.32; torso.castShadow = true; body.add(torso);
   // jacket zipper, collar, hem and reflective band
   const zip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.52, 0.02), plain(0x2e2e34, 0.5, 0.4));
@@ -89,7 +91,7 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
     cap.visible = false;
   }
 
-  const armL = limb(0.062, 0.34, jacket), armR = limb(0.062, 0.34, jacket);
+  const armL = limb(0.062, 0.34, jacket, seed), armR = limb(0.062, 0.34, jacket, seed + 1);
   armL.position.set(-0.31, 1.52, 0); armR.position.set(0.31, 1.52, 0);
   armL.rotation.z = 0.14; armR.rotation.z = -0.14;
   body.add(armL, armR);
@@ -99,15 +101,15 @@ export function makePerson({ jacket, hair, hairStyle, seed = 1, hero = false }) 
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.02, 6, 14), plain(0xf3e6cc, 0.9));
     cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.44; arm.add(cuff);
   }
-  const legL = limb(0.082, 0.42, trousers), legR = limb(0.082, 0.42, trousers);
+  const legL = limb(0.082, 0.42, trousers, seed + 2), legR = limb(0.082, 0.42, trousers, seed + 3);
   legL.position.set(-0.13, 0.96, 0); legR.position.set(0.13, 0.96, 0);
   body.add(legL, legR);
   const shoeColour = hero ? 0xf2c14e : pick(rng, [0xf2c14e, 0xe8e4da, 0xb95a35, 0x35485b, 0x7a4a2e]);
   for (const leg of [legL, legR]) {
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.27), plain(shoeColour, 0.72));
-    shoe.position.set(0, -0.9, 0.055); shoe.castShadow = true; leg.add(shoe);
+    shoe.position.set(0, -0.855, 0.055); shoe.castShadow = true; leg.add(shoe);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.29), plain(0xf6f2e8, 0.9));
-    sole.position.set(0, -0.945, 0.055); leg.add(sole);
+    sole.position.set(0, -0.9, 0.055); leg.add(sole);
   }
 
   if (hero) {
@@ -169,8 +171,11 @@ export function animatePerson(p, speed, t, activity = 'idle') {
       p.armR.rotation.z = -2.5 + Math.sin(t * 6 + p.phase) * 0.35;
       p.armL.rotation.x = breathe * 3;
     } else {
-      p.armL.rotation.x = breathe * 3; p.armR.rotation.x = -breathe * 3;
-      p.armR.rotation.z = -0.14; p.body.rotation.z = 0;
+      // relaxed contrapposto: weight on one leg, arms bent, never a statue
+      p.armL.rotation.x = -0.32 + breathe * 3; p.armR.rotation.x = -0.14 - breathe * 3;
+      p.armL.rotation.z = 0.34; p.armR.rotation.z = -0.22;
+      p.body.rotation.z = Math.sin(t * 0.7 + p.phase) * 0.035;
+      p.legL.rotation.x = 0; p.legR.rotation.x = 0;
     }
   }
   p.headG.rotation.y = Math.sin(t * 0.55 + p.phase) * (speed > 0.25 ? 0.06 : 0.22);
