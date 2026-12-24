@@ -505,8 +505,38 @@ function drawBigMap() {
   ctx.fillStyle = '#ff7043';
   ctx.beginPath(); ctx.arc(sx(player.pos.x), sz(player.pos.z), 8, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#fff3d6'; ctx.font = '900 15px Trebuchet MS';
-  ctx.fillText('✦ LIGHTHOUSE', sx(0), sz(198) - 14);
+  const marks = [
+    ['✦ LIGHTHOUSE', 0, 198], ['◷ CLOCKTOWER', 168, -118], ['◎ FERRIS WHEEL', -162, -96],
+    ['⚓ TWIN CRANES', 178, 66], ['◐ AQUARIUM', -118, 126], ['🎭 THEATRE', -8, -38],
+    ['⌒ SKYBRIDGE', 58, 96], ['⚙ WATERWHEEL', 176, 176],
+  ];
+  ctx.font = '900 12px Trebuchet MS';
+  for (const [label, mx, mz] of marks) {
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath(); ctx.arc(sx(mx), sz(mz), 5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(16,32,42,0.85)';
+    const tw = ctx.measureText(label).width + 10;
+    ctx.beginPath(); ctx.roundRect(sx(mx) - tw / 2, sz(mz) - 26, tw, 17, 6); ctx.fill();
+    ctx.fillStyle = '#fff3d6'; ctx.fillText(label, sx(mx), sz(mz) - 13);
+  }
+  // compass rose
+  ctx.save(); ctx.translate(46, c.height - 46);
+  ctx.fillStyle = 'rgba(16,32,42,0.8)';
+  ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffd27a'; ctx.font = '900 16px Trebuchet MS';
+  ctx.fillText('N', 0, -14); ctx.fillText('S', 0, 24);
+  ctx.fillText('W', -22, 5); ctx.fillText('E', 22, 5);
+  ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(6, 0); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(16,32,42,0.85)';
+  ctx.beginPath(); ctx.roundRect(c.width - 196, 12, 184, 96, 10); ctx.fill();
+  ctx.fillStyle = '#ffd27a'; ctx.font = '900 13px Trebuchet MS'; ctx.textAlign = 'left';
+  ctx.fillText('AFTERLIGHT', c.width - 182, 34);
+  ctx.fillStyle = '#fff3d6'; ctx.font = '700 12px Trebuchet MS';
+  ctx.fillText(`Generators ${Object.values(S.generators).filter(Boolean).length} / 4`, c.width - 182, 54);
+  ctx.fillText(`Keepsakes ${S.collectibles.length} / 65`, c.width - 182, 72);
+  ctx.fillText(S.beaconLit ? 'Beacon: LIT ✦' : 'Beacon: dark', c.width - 182, 90);
+  ctx.textAlign = 'center';
 }
 
 /* ---------------- objectives ---------------- */
