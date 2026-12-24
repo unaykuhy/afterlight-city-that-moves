@@ -1270,6 +1270,9 @@ function stageShot(n) {
   $('district-label').textContent = districtAt(player.pos.x, player.pos.z).name;
   const gens = Object.values(S.generators).filter(Boolean).length;
   const gc = $('gen-count'); if (gc) gc.textContent = `⚡ GENERATORS ${gens} / 4`;
+  const fe = $('fps');
+  if (fe && renderer.info.render.calls) fe.textContent =
+    `${Math.round(1 / Math.max(0.001, lastDt))} FPS · ${renderer.info.render.calls} draws · ${Math.round(renderer.info.render.triangles / 1000)}k tris`;
   renderTutorial();
 }
 
@@ -1286,10 +1289,10 @@ refreshMenu();
 applyStateToWorld();
 if (SHOT) stageShot(SHOT);
 
-let last = performance.now(), saveTimer = 0, hudTimer = 0, elapsed = 0, cullTimer = 0;
+let last = performance.now(), saveTimer = 0, hudTimer = 0, elapsed = 0, cullTimer = 0, lastDt = 0.016;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+  const dt = Math.max(0, Math.min(0.25, (now - last) / 1000)); lastDt = dt || lastDt;
   last = now;
   elapsed += dt;
   const t = elapsed;
@@ -1400,6 +1403,9 @@ function frame(now) {
     $('district-label').textContent = districtAt(player.pos.x, player.pos.z).name;
   const gens = Object.values(S.generators).filter(Boolean).length;
   const gc = $('gen-count'); if (gc) gc.textContent = `⚡ GENERATORS ${gens} / 4`;
+  const fe = $('fps');
+  if (fe && renderer.info.render.calls) fe.textContent =
+    `${Math.round(1 / Math.max(0.001, lastDt))} FPS · ${renderer.info.render.calls} draws · ${Math.round(renderer.info.render.triangles / 1000)}k tris`;
     refreshObjective();
     const it = nearestInteractable();
     const prompt = $('prompt');

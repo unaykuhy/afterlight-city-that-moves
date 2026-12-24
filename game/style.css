@@ -110,3 +110,5 @@ button{font:inherit;cursor:pointer}
 #compass{position:absolute;top:118px;left:50%;transform:translateX(-50%);width:340px;overflow:hidden;text-align:center;color:#ffe9b8;font:700 13px system-ui;letter-spacing:3px;text-shadow:0 1px 4px #0009;pointer-events:none}
 #controls-hint{position:absolute;left:18px;bottom:52px;color:#fff;font:600 12px system-ui;text-shadow:0 1px 4px #000c;pointer-events:none}
 #gen-count{position:absolute;right:18px;bottom:18px;color:#ffe9b8;font:800 14px system-ui;text-shadow:0 1px 4px #000c;pointer-events:none}
+
+#fps{position:absolute;right:18px;bottom:42px;color:#bfe8d8;font:700 12px system-ui;text-shadow:0 1px 4px #000c;pointer-events:none}

@@ -317,7 +317,8 @@ export function animatePerson(p, speed, t, activity = 'idle') {
     p.foreR.rotation.x = -0.45 - Math.max(0, -Math.sin(f)) * 0.4;
     p.body.position.y = Math.abs(Math.sin(f)) * 0.05 * Math.min(1, speed / 6);
     p.body.rotation.x = Math.min(0.15, speed * 0.017);
-    p.body.rotation.z = Math.sin(f) * 0.028;
+    p.body.rotation.z = Math.sin(f) * 0.055;
+    if (p.head) { p.head.rotation.z = Math.sin(f) * 0.03; p.head.position.y = (p.headY || 1.52) + Math.abs(Math.sin(f)) * 0.02; }
     p.body.rotation.y = Math.sin(f) * 0.06;
   } else {
     const breathe = Math.sin(t * 1.65 + p.phase) * 0.012;
