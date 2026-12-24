@@ -1124,6 +1124,45 @@ export function buildWorld(scene) {
       mesh.userData.cull = true; scene.add(mesh); placed++;
     }
   }
+  // curved scenic road: spline ribbon climbing the hills, harbour to beacon
+  {
+    const pts = [[-186, 28], [-140, -20], [-96, -64], [-40, -110], [30, -90],
+      [90, -40], [120, 30], [90, 90], [40, 140], [0, 184]];
+    const curve = new THREE.CatmullRomCurve3(
+      pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+    const samples = 160, width = 7;
+    const posArr = [], uvArr = [], idxArr = [];
+    for (let i = 0; i <= samples; i++) {
+      const t = i / samples;
+      const pt = curve.getPoint(t), tan = curve.getTangent(t);
+      const nx = -tan.z, nz = tan.x;
+      for (const side of [-1, 1]) {
+        const x = pt.x + nx * width / 2 * side, z = pt.z + nz * width / 2 * side;
+        posArr.push(x, groundHeight(x, z) + 0.14, z);
+        uvArr.push(side * 0.5 + 0.5, t * 60);
+      }
+      if (i < samples) {
+        const a = i * 2;
+        idxArr.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    geo.setIndex(idxArr); geo.computeVertexNormals();
+    const tex = groundTexture('stone', 77).clone(); tex.needsUpdate = true;
+    const ribbon = new THREE.Mesh(geo, material(tex, { roughness: 0.95 }));
+    ribbon.receiveShadow = true; scene.add(ribbon);
+    // lamps along the scenic road
+    for (let i = 0; i <= 24; i++) {
+      const pt = curve.getPoint(i / 24);
+      const lamp = cyl(0.07, 0.09, 3.6, plain(0x33383f, 0.45, 0.7), pt.x + 4.4, 1.8, pt.z, 7);
+      scene.add(lamp);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa63d, emissiveIntensity: 1.6 }));
+      ball.position.set(pt.x + 4.4, 3.75, pt.z); scene.add(ball);
+    }
+  }
   // benches, crates, barrels, pots scattered with intent
   for (let i = 0; i < 260; i++) {
     const d = pick(rng, DISTRICTS);
